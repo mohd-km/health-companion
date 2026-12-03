@@ -1,0 +1,12 @@
+{
+  "name": "health-companion",
+  "version": "1.0.0",
+  "private": false,
+  "type": "module",
+  "description": "Open-source mobile-first exercise, ACL recovery, and nutrition reference PWA with interactive blood sugar & insulin simulator.",
+  "scripts": {
+    "demo": "node server.mjs",
+    "start": "node server.mjs"
+  },
+  "license": "MIT"
+}
