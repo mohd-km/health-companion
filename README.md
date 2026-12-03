@@ -1,8 +1,10 @@
 # Health Companion
 
-> **Open-source edition:** This is a standalone MIT-licensed edition adapted from the more complex private health apps I run daily. My private setup includes personal account authentication, cloud sync, private health records, and family push reminders. I stripped those private integrations out and combined the best parts of both apps (weekly strength and cardio tracking, a 6-week stats dashboard, structured strength splits, and a metabolic nutrition guide) into one zero-dependency web app anyone can self-host.
+A phone-first app for workouts, habits and nutrition, with strength and cardio tracking and a blood sugar and insulin simulator.
 
-Live interactive prototype: [fitness.mohammed-km.in](https://fitness.mohammed-km.in)
+The open-source app brings together exercise and nutrition tools from the health apps shown in the portfolio. It has no package dependencies and can be self-hosted.
+
+[Try the demo](https://fitness.mohammed-km.in) · [Mohammed KM Projects](https://www.mohammed-km.in/projects)
 
 ![Health Companion preview](docs/screenshot-desktop.png)
 
