@@ -2,7 +2,7 @@
 
 A phone-first app for workouts, habits and nutrition, with strength and cardio tracking and a blood sugar and insulin simulator.
 
-The open-source app brings together exercise and nutrition tools from the health apps shown in the portfolio. It has no package dependencies and can be self-hosted.
+The open-source app brings together exercise and nutrition features from the health tools behind the portfolio demo. It has no package dependencies and can be self-hosted.
 
 [Try the demo](https://fitness.mohammed-km.in) · [Mohammed KM Projects](https://www.mohammed-km.in/projects)
 
