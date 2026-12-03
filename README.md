@@ -1,26 +1,26 @@
 # Health Companion
 
-> **Open-source edition:** This is a standalone open-source version adapted from the private health app I run daily. My personal version is tied into private authentication, personal health documents, and family reminders, so I stripped out the private layers and packaged the core exercise, ACL recovery, and nutrition interface here so anyone can run it locally or deploy it cleanly.
+> **Open-source edition:** This is a standalone MIT-licensed edition adapted from the more complex private health apps I run daily. My private setup includes personal account authentication, cloud sync, private health records, and family push reminders. I stripped those private integrations out and combined the best parts of both apps (weekly strength and cardio tracking, a 6-week stats dashboard, structured strength splits, and a metabolic nutrition guide) into one zero-dependency web app anyone can self-host.
 
-Health Companion is a fast, zero-dependency Progressive Web App built for phone-first gym and kitchen use. It organizes illustrated strength training splits, knee-friendly ACL recovery and daily balance progressions, a live time-of-day eating window guide, and an interactive 6-scenario blood sugar and insulin simulator into one clean offline-ready interface.
+Live interactive prototype: [fitness.mohammed-km.in](https://fitness.mohammed-km.in)
 
-Live interactive showcase: [fitness.mohammed-km.in](https://fitness.mohammed-km.in)
+![Health Companion preview](docs/screenshot-desktop.png)
 
-## Preview
+## What is inside
 
-![Desktop preview](docs/screenshot-desktop.png)
+### Exercise tab
+- **Weekly Strength & Cardio Tracker:** Dual daily tick buttons for **Strength** (workout / 20 min) and **Cardio** (10k steps / 20 min), live streak counters, a Mon–Sat weekly strip, and completion popups, all persisted locally in `localStorage`.
+- **Health Stats Dashboard:** Tap **Health stats** to view 6 KPIs (Strength streak, Best streak, Total strength, Cardio streak, Total cardio, Since start), a 6-week Strength vs. Cardio SVG bar chart, and an interactive monthly calendar.
+- **Three Training Splits with ACL & Balance:** Switch between **Push / Pull / Legs**, **Upper / Lower**, and **Home workout**, with auto-collapsing Warm-up, Resistance, ACL & Balance, and Cool-down cards, start/finish exercise photos, and lazy-mounted video demos.
 
-## What is included
+### Diet tab
+- **Live Eating-Window Advisor:** Checks your local time and shows whether you are in a meal window, digestion window, or night fasting window, with a one-tap refresh button.
+- **6-Scenario Blood Sugar & Insulin Simulator:** Tap any habit (`Balanced plate`, `Frequent snacks`, `Walk after meal`, `White rice / fried`, `Sweet tea / juice`, `Late dinner 10 pm`) to compare blood sugar and insulin response curves.
+- **Illustrated Food Guide:** Collapsible **Guidelines** (balanced plate diagram, glycaemic index explainer, daily nutrient table), **What to eat** (12 illustrated whole-food categories), and **What to avoid** (11 illustrated categories).
 
-- **Three training splits:** Push / Pull / Legs, Upper / Lower, and Home workout (Home A / Home B) with concise one-tap session switching.
-- **Integrated ACL recovery and daily balance:** Knee-safe progressions, posture cues, and 3 to 5 minute daily balance drills built directly into Leg day, Lower body, and Home sessions with clear tags.
-- **Illustrated move cards with lazy-loaded demos:** Start/finish photo pairs, key form cues, common mistakes to avoid, and YouTube demonstrations that mount only when a card opens.
-- **Live eating window advisor:** Deterministic time-of-day guidance showing when to anchor meals with protein and fibre, when to let insulin settle, and when to close the evening eating window.
-- **Interactive 6-scenario blood sugar and insulin simulator:** Tap between Balanced plate, Frequent snacks, Walk after meal, White rice / fried, Sweet tea / juice, and Late dinner to compare glucose and insulin curves side by side.
-- **Illustrated nutrition and meal preparation reference:** Balanced plate diagram, GI bands, smart swaps, daily meal templates, and step-by-step recipes.
-- **Zero-latency offline PWA:** Pure HTML, CSS, and vanilla ES modules with cache-first asset caching, stale-while-revalidate shell, and tab-wide accordion auto-collapse.
+## Run locally in 30 seconds
 
-## Run locally in 10 seconds (zero dependencies)
+Zero build step, zero API keys, zero external dependencies (Node 18+):
 
 ```bash
 git clone https://github.com/mohd-km/health-companion.git
@@ -28,15 +28,13 @@ cd health-companion
 npm run demo
 ```
 
-Then open `http://127.0.0.1:4173` in your browser. No API keys, database, or build step required.
+Then open `http://localhost:4173` in your browser.
 
-## Deploy anywhere
+## Customizing for yourself
 
-Because the app is 100% static HTML, CSS, JavaScript, and WebP assets, you can deploy the folder directly to Vercel, Netlify, Cloudflare Pages, or GitHub Pages without a build step.
-
-## Disclaimer
-
-All exercise progressions and nutrition references are for general educational use. If you are recovering from an ACL injury or managing a medical condition, follow your physiotherapist or doctor's clearance for load, depth, and timing.
+- **Exercise splits & moves:** Edit `exercise.js` and `exercise-data.js`.
+- **Diet guide & meal windows:** Edit `diet.js` and swap any illustrations in `assets/`.
+- **Tracker storage:** Runs 100% locally via `localStorage` (`hc-tracker-v1`), or wire `tracker.js` to your own backend endpoint if you want cross-device sync.
 
 ## License
 

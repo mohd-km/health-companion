@@ -1,12 +1,12 @@
-import { mountExercise } from './exercise.js?v=18';
+import { mountExercise } from './exercise.js?v=20';
 
 const tabs = Array.from(document.querySelectorAll('[data-tab]'));
 const exercise = document.getElementById('exercise');
 const diet = document.getElementById('diet');
 
-if ('serviceWorker' in navigator) {
+if ('serviceWorker' in navigator && window.self === window.top) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js?v=19').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=20').catch(() => {});
   });
 }
 
@@ -20,7 +20,7 @@ function loadDiet() {
   status.textContent = 'Loading Diet…';
   diet.replaceChildren(status);
   const attempt = dietAttempt++;
-  const content = attempt ? import(`./diet.js?v=17&retry=${attempt}`) : import('./diet.js?v=17');
+  const content = attempt ? import(`./diet.js?v=20&retry=${attempt}`) : import('./diet.js?v=20');
   dietReady = content
     .then(({ mountDiet }) => mountDiet(diet))
     .catch(() => {
@@ -52,10 +52,12 @@ function selectTab(nextName, scrollTop = false) {
     pane.hidden = !isSelected;
     if (isSelected) pane.dispatchEvent(new Event('health:activate'));
   }
-  try {
-    const targetHash = `#${activeTab}`;
-    if (location.hash !== targetHash) history.replaceState(null, '', targetHash);
-  } catch {}
+  if (window.self === window.top) {
+    try {
+      const targetHash = `#${activeTab}`;
+      if (location.hash !== targetHash) history.replaceState(null, '', targetHash);
+    } catch {}
+  }
   if (showDiet) loadDiet();
   if (scrollTop) window.scrollTo({ top: 0, behavior: 'instant' });
 }
@@ -85,14 +87,15 @@ window.addEventListener('pageshow', () => {
   document.querySelectorAll('.guide-card').forEach(g => { g.open = false; });
 });
 
-// Accordion auto-collapse: opening any card (including Guidelines) closes other open cards in the same tab
+// Accordion auto-collapse: opening any card (including Guidelines) closes other open cards in the same tab (Weekly tracker stays independent)
 document.addEventListener('toggle', e => {
   const el = e.target;
   if (!(el instanceof HTMLDetailsElement) || !el.open) return;
+  if (el.id === 'daily-tracker') return;
   const tab = el.closest('section');
   if (!tab) return;
   tab.querySelectorAll('details[open]').forEach(other => {
-    if (other !== el && !other.contains(el) && !el.contains(other)) {
+    if (other !== el && other.id !== 'daily-tracker' && !other.contains(el) && !el.contains(other)) {
       other.open = false;
     }
   });

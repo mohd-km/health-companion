@@ -1,5 +1,6 @@
 import { balance, cards, workouts } from './exercise-data.js?v=1';
 import { demos } from './exercise-demos.js?v=2';
+import { mountTracker } from './tracker.js?v=20';
 
 const photoBase = new URL('./assets/exercise/', import.meta.url).href;
 
@@ -280,6 +281,7 @@ function sessionMarkup(id) {
 
 export function mountExercise(root) {
   root.innerHTML = `${guidelines}
+    <div id="tracker-slot"></div>
     <div class="selector-card">
       <div class="split-tabs" role="group" aria-label="Choose training split"></div>
       <div class="session-tabs" role="tablist" aria-label="Choose workout session"></div>
@@ -288,17 +290,17 @@ export function mountExercise(root) {
           <h1 id="session-title"></h1>
           <p id="session-sub"></p>
         </div>
-        <span class="time-badge" id="session-badge"></span>
       </div>
     </div>
     <div class="today-flow exercise-workout" role="tabpanel" id="exercise-session-panel"></div>`;
+
+  mountTracker(root.querySelector('#tracker-slot'));
 
   const splitControls = root.querySelector('.split-tabs');
   const sessionControls = root.querySelector('.session-tabs');
   const outlet = root.querySelector('.exercise-workout');
   const titleEl = root.querySelector('#session-title');
   const subEl = root.querySelector('#session-sub');
-  const badgeEl = root.querySelector('#session-badge');
 
   let splitIndex = 0;
   let sessionId = splits[0].sessions[0];
@@ -316,7 +318,6 @@ export function mountExercise(root) {
     }
     titleEl.textContent = session.label || session.title;
     subEl.textContent = session.sub || '';
-    badgeEl.textContent = session.includeBalance ? 'ACL + Balance' : 'Gym manual';
     outlet.setAttribute('aria-labelledby', `session-${sessionId}`);
     outlet.innerHTML = sessionMarkup(sessionId);
     refreshDemos(outlet);

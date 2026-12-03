@@ -36,7 +36,7 @@ a { color: var(--accent); }
 button { font: inherit; cursor: pointer; }
 :focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; }
 
-/* Sticky frosted-glass header (exact Uppa signature) */
+/* Sticky frosted-glass header */
 .app-header {
   position: sticky;
   top: 0;
