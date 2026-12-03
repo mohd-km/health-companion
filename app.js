@@ -1,4 +1,4 @@
-import { mountExercise } from './exercise.js?v=20';
+import { mountExercise } from './exercise.js?v=21';
 
 const tabs = Array.from(document.querySelectorAll('[data-tab]'));
 const exercise = document.getElementById('exercise');

@@ -11,7 +11,7 @@ Live interactive prototype: [fitness.mohammed-km.in](https://fitness.mohammed-km
 ### Exercise tab
 - **Weekly Strength & Cardio Tracker:** Dual daily tick buttons for **Strength** (workout / 20 min) and **Cardio** (10k steps / 20 min), live streak counters, a Mon–Sat weekly strip, and completion popups, all persisted locally in `localStorage`.
 - **Health Stats Dashboard:** Tap **Health stats** to view 6 KPIs (Strength streak, Best streak, Total strength, Cardio streak, Total cardio, Since start), a 6-week Strength vs. Cardio SVG bar chart, and an interactive monthly calendar.
-- **Three Training Splits with ACL & Balance:** Switch between **Push / Pull / Legs**, **Upper / Lower**, and **Home workout**, with auto-collapsing Warm-up, Resistance, ACL & Balance, and Cool-down cards, start/finish exercise photos, and lazy-mounted video demos.
+- **Three Training Splits:** Switch between **Push / Pull / Legs**, **Upper / Lower**, and **Home workout**, with auto-collapsing **Warm-up**, **Resistance**, and **Cool-down** cards, start/finish exercise photos, and lazy-mounted video demos.
 
 ### Diet tab
 - **Live Eating-Window Advisor:** Checks your local time and shows whether you are in a meal window, digestion window, or night fasting window, with a one-tap refresh button.

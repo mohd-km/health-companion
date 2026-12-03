@@ -1,20 +1,18 @@
-import { balance, cards, workouts } from './exercise-data.js?v=1';
+import { cards, workouts } from './exercise-data.js?v=2';
 import { demos } from './exercise-demos.js?v=2';
 import { mountTracker } from './tracker.js?v=20';
 
 const photoBase = new URL('./assets/exercise/', import.meta.url).href;
 
-// Exactly 3 training splits (Push/Pull removed; Daily Balance integrated into Legs, Lower, and Home)
+// 3 general-audience training splits
 const splits = [
   { title: 'Push / Pull / Legs', short: 'PPL', sessions: ['push', 'pull', 'legs'] },
   { title: 'Upper / Lower', short: 'Upper / Lower', sessions: ['upper', 'lower'] },
   { title: 'Home workout', short: 'Home', sessions: ['home-a', 'home-b'] },
 ];
 
-const kneeFeedback = 'Stop for knee pain above 3/10, swelling, locking or giving way. Check again that evening and the next morning. If worse than baseline, let it settle and reduce load, depth or reps.';
-const sportRule = 'Basketball, badminton, cutting, jumping and pivoting await sports physio clearance.';
-const lowerWarmUp = 'Complete all 10 minutes before leg loading. Use low-impact movement, approved knee range and unloaded rehearsals of your planned squat, hinge or calf raise.';
-const gymRest = 'Rest 90–120 seconds between gym resistance sets. The dose on each card reflects the integrated gym & ACL recovery manuals.';
+const lowerWarmUp = 'Spend 5–10 minutes warming up before lower-body loading using light movement, mobility, and unloaded rehearsals of your squat, hinge, or calf raise.';
+const gymRest = 'Rest 90–120 seconds between heavy compound sets and 60–90 seconds between smaller isolation moves.';
 const homeRest = 'Start with 1–2 sets per move where the card lists reps only. Leave 2–3 smooth reps in reserve. Rest 90–120 seconds after harder work and 60–90 seconds after smaller moves.';
 
 const sessions = {
@@ -23,43 +21,37 @@ const sessions = {
     title: 'Push day',
     sub: 'Chest · Shoulders · Side delts · Triceps',
     guidance: 'Keep one chest press and one shoulder press as your main choices. Pick one lateral-delt option and one triceps option.',
-    includeBalance: false,
   },
   pull: {
     tab: 'Pull',
     title: 'Pull day',
     sub: 'Lats · Rows · Rear delts · Biceps',
     guidance: 'Pick one vertical pull and one horizontal row, then one rear-delt or shoulder-blade exercise and one curl.',
-    includeBalance: false,
   },
   legs: {
     tab: 'Legs',
     title: 'Leg day',
-    sub: 'Quads · Hamstrings · Single-leg · ACL & Balance',
-    guidance: 'Pick one approved quad option and one single-leg option if programmed. Across two Leg days, rotate the hinge and curl as your physio plan allows.',
-    includeBalance: true,
+    sub: 'Quads · Hamstrings · Single-leg · Calves',
+    guidance: 'Pick one quad option and one single-leg option, then rotate your hinge and hamstring curl across sessions.',
   },
   upper: {
     tab: 'Upper',
     title: 'Upper body',
     sub: 'Chest · Rows · Lats · Shoulders · Arms',
     guidance: 'Keep one chest press and one row as your main choices. Pick one vertical pull and one shoulder press, then one or two arm or shoulder moves.',
-    includeBalance: false,
   },
   lower: {
     tab: 'Lower',
     title: 'Lower body',
-    sub: 'Quads · Hinge · Hamstrings · ACL & Balance',
-    guidance: 'Repeat an approved quad, hinge and hamstring choice. Add one approved single-leg option and one calf exercise if planned.',
-    includeBalance: true,
+    sub: 'Quads · Hinge · Hamstrings · Calves',
+    guidance: 'Pick a quad, hinge, and hamstring choice. Add a single-leg option and a calf exercise to round out the session.',
   },
   'home-a': {
     tab: 'Home A',
     title: 'Home A',
-    label: 'Home A · Push, Squat & Balance',
-    sub: 'Push-up · Upper back · Quads · Biceps · Core · ACL & Balance',
-    guidance: 'Pick a push-up, prone W-to-Y reach, biceps curl, an approved knee-dominant option and dead bug.',
-    includeBalance: true,
+    label: 'Home A · Push, Squat & Core',
+    sub: 'Push-up · Upper back · Quads · Biceps · Core',
+    guidance: 'Pick a push-up, prone W-to-Y reach, biceps curl, a squat option, and dead bug.',
     slots: [
       ['Upper push', 'Wall push-up'],
       ['Back and shoulder blades', 'Prone W-to-Y reach'],
@@ -71,10 +63,9 @@ const sessions = {
   'home-b': {
     tab: 'Home B',
     title: 'Home B',
-    label: 'Home B · Back, Hips & Balance',
-    sub: 'Push-up · Rows · Glutes/Hinge · Calves · Core · ACL & Balance',
-    guidance: 'Pick a push-up, a supported row or prone pull-down, a bridge or hinge, a calf raise and side plank.',
-    includeBalance: true,
+    label: 'Home B · Back, Hips & Core',
+    sub: 'Push-up · Rows · Glutes/Hinge · Calves · Core',
+    guidance: 'Pick a push-up, a supported row or prone pull-down, a bridge or hinge, a calf raise, and side plank.',
     slots: [
       ['Upper push', 'Wall push-up'],
       ['Back and shoulder blades', 'Counter-supported dumbbell row'],
@@ -107,7 +98,7 @@ const guidelines = `
     <summary>
       <span class="summary-text">
         <span class="summary-title">Guidelines</span>
-        <span class="summary-sub">Splits, ACL knee rules &amp; posture</span>
+        <span class="summary-sub">Splits, warm-up &amp; form rules</span>
       </span>
       <span class="summary-right">
         <span class="count-pill">Guide</span>
@@ -117,14 +108,14 @@ const guidelines = `
     <div class="card-body">
       <div class="dual-why-grid">
         <div class="why-pill-card tone-green">
-          <span class="why-badge">Strength &amp; Posture</span>
+          <span class="why-badge">Strength &amp; Form</span>
           <strong>Consistent progression</strong>
-          <span>Repeat your chosen main moves to build reps and load cleanly. Use Posture drills in warm-up and cool-down.</span>
+          <span>Repeat your chosen main moves to build reps and load cleanly. Keep every rep smooth and controlled.</span>
         </div>
         <div class="why-pill-card tone-amber">
-          <span class="why-badge">ACL &amp; Daily Balance</span>
-          <strong>24-hour knee check</strong>
-          <span>Heel down, knee over 2nd–3rd toe, controlled depth. Stop for pain &gt;3/10, swelling, locking or giving way.</span>
+          <span class="why-badge">Joint Comfort</span>
+          <strong>Train pain-free</strong>
+          <span>Warm up thoroughly before loading. Stop any move that causes sharp joint pain, swelling, or instability.</span>
         </div>
       </div>
 
@@ -134,16 +125,16 @@ const guidelines = `
           <span><strong>Push / Pull / Legs:</strong> up to 6 sessions/week. <strong>Upper / Lower:</strong> 4–5 sessions/week. <strong>Home workout:</strong> 2–3 nonconsecutive days (Home A / Home B).</span>
         </li>
         <li>
-          <strong>2. ACL recovery &amp; Daily Balance built in</strong>
-          <span>All ACL recovery and Daily Balance exercises (3–5 min total on both sides near a fixed counter) are incorporated directly into Leg day, Lower body, and Home sessions with clear tags.</span>
+          <strong>2. Follow the 3-phase flow</strong>
+          <span>Every workout moves cleanly through <strong>Warm-up</strong>, <strong>Resistance</strong>, and <strong>Cool-down</strong> with start/finish photos and video demos.</span>
         </li>
         <li>
-          <strong>3. Protect the recovering knee</strong>
-          <span>${lowerWarmUp} ${kneeFeedback}</span>
+          <strong>3. Warm up before leg loading</strong>
+          <span>${lowerWarmUp}</span>
         </li>
         <li>
-          <strong>4. Return to sport</strong>
-          <span>${sportRule}</span>
+          <strong>4. Rest and track consistency</strong>
+          <span>${gymRest} Tick off Strength and Cardio in the Weekly tracker to build steady momentum.</span>
         </li>
       </ul>
     </div>
@@ -200,9 +191,8 @@ function groupMarkup(group, primary) {
     const chosen = options.findIndex(card => card.name === primary);
     if (chosen > 0) options.unshift(...options.splice(chosen, 1));
   }
-  const hasAcl = options.some(c => (c.tags || []).includes('ACL RECOVERY'));
   const intro = group.intro.startsWith('Pick one approved option')
-    ? 'Pick one approved exercise unless your plan says otherwise.'
+    ? 'Pick one exercise unless your plan says otherwise.'
     : group.intro;
   const content = `<p class="group-intro">${escape(intro)}</p><div class="exercise-list">${options.map(c => exerciseCard(c)).join('')}</div>`;
   if (group.phase === 'WARM-UP' || group.phase === 'COOL-DOWN') {
@@ -212,7 +202,6 @@ function groupMarkup(group, primary) {
     <summary class="nested-summary">
       <span class="nested-title">${escape(groupTitles[group.title] ?? group.title)}</span>
       <span class="summary-right">
-        ${hasAcl ? '<span class="mini-acl-pill">ACL</span>' : ''}
         <span class="flow-sub">${options.length} ${options.length === 1 ? 'move' : 'options'}</span>
         ${chevSvg}
       </span>
@@ -237,19 +226,6 @@ function workoutPhase(pillText, pillClass, flowClass, title, sub, content) {
   </details>`;
 }
 
-function balancePhaseMarkup() {
-  const body = `
-    <p class="group-intro">Practise for <strong>3–5 minutes total</strong> on both sides near a fixed counter. Advance one level at a time with your physio.</p>
-    <div class="exercise-list">
-      ${balance.map(card => exerciseCard(card, ['DAILY BALANCE', 'ACL RECOVERY'])).join('')}
-    </div>
-    <div class="callout-inline">
-      <strong>24-hour knee check</strong>
-      <p>${kneeFeedback} ${sportRule}</p>
-    </div>`;
-  return workoutPhase('3–5 min', 'pill-g2', 'flow-g2', 'Balance & ACL', '4 progressions', body);
-}
-
 function sessionMarkup(id) {
   const session = sessions[id];
   const home = id.startsWith('home-');
@@ -261,7 +237,7 @@ function sessionMarkup(id) {
   const conditioning = byPhase('CARDIO').map(group => groupMarkup(group));
 
   const warmBody = `
-    ${home ? '<p class="group-intro">Walk on level ground for 4 minutes and march low for 2 minutes. Spend 1 minute each on forward toe taps, heel digs, supported calf raises and shallow squat rehearsals. Add upper-body mobility and approved knee prep.</p>' : ''}
+    ${home ? '<p class="group-intro">Walk on level ground for 4 minutes and march lightly for 2 minutes. Spend 1 minute each on toe taps, heel digs, supported calf raises, and bodyweight squat rehearsals plus upper-body mobility.</p>' : ''}
     ${byPhase('WARM-UP').map(group => groupMarkup(group)).join('')}`;
 
   const resBody = `
@@ -274,7 +250,6 @@ function sessionMarkup(id) {
   return [
     workoutPhase(home || id === 'legs' || id === 'lower' ? '10 min' : '5–8 min', 'pill-warm', 'flow-warm', 'Warm-up', 'Mobility & prep', warmBody),
     workoutPhase('Main', 'pill-g1', 'flow-g1', 'Resistance', `${resistance.length} groups`, resBody),
-    session.includeBalance ? balancePhaseMarkup() : '',
     workoutPhase('5 min', 'pill-cool', 'flow-cool', 'Cool-down', 'Stretches & breath', coolBody),
   ].join('');
 }
