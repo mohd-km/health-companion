@@ -20,9 +20,13 @@ I originally built this app for myself and my parents to track our daily health,
 - **6-Scenario Blood Sugar & Insulin Simulator:** Tap any habit (`Balanced plate`, `Frequent snacks`, `Walk after meal`, `White rice / fried`, `Sweet tea / juice`, `Late dinner 10 pm`) to compare blood sugar and insulin response curves.
 - **Illustrated Food Guide:** Collapsible **Guidelines** (balanced plate diagram, glycaemic index explainer, daily nutrient table), **What to eat** (12 illustrated whole-food categories), and **What to avoid** (11 illustrated categories).
 
+### Input Engine
+
+Ask about the Exercise and Diet guides from the bottom dock. Open **History** to see messages, choose **Reply** on a message to quote it and continue its thread, or send a fresh question without a quote. To clear all messages, tap the trash icon, then tap the checkmark.
+
 ## Run locally in 30 seconds
 
-Zero build step, zero API keys, zero external dependencies (Node 18+):
+The app runs on Node 22 or later with zero package dependencies and no build step.
 
 ```bash
 git clone https://github.com/mohd-km/health-companion.git
@@ -30,7 +34,19 @@ cd health-companion
 npm run demo
 ```
 
-Then open `http://localhost:4173` in your browser.
+Then open [Health Companion](http://127.0.0.1:4173) in your browser.
+
+### Configure the Input Engine
+
+Copy `.env.example` to `.env` and choose one option. You can also set these environment variables before starting the server. Restart Health Companion after changing them.
+
+- **API key.** Set `GEMINI_API_KEY` or `OPENAI_API_KEY`. Optional `GEMINI_MODEL` and `OPENAI_MODEL` override the default models, Gemini 2.5 Flash and GPT-4.1 mini. See the [Gemini API documentation](https://ai.google.dev/api/generate-content) and [OpenAI Responses API reference](https://developers.openai.com/api/reference/resources/responses/methods/create).
+- **CLI agent.** Install and sign in to [Claude Code](https://code.claude.com/docs/en/cli-reference), [Codex](https://developers.openai.com/codex/cli/reference), or [Gemini CLI](https://geminicli.com/docs/cli/headless/). With no API key or explicit command, the server checks for those agents on PATH in that order. Set `HEALTH_AGENT_CMD` to pick a specific trusted command. It receives the prompt on standard input and writes its answer to standard output. For example, `HEALTH_AGENT_CMD="claude -p --tools '' --no-session-persistence"`. The command runs with your local account's permissions.
+- **Demo.** Set `HEALTH_AGENT_AUTO=0` and leave the keys and command empty to try the setup reply, History and Reply without calling a provider.
+
+An explicit command takes priority, followed by Gemini API, OpenAI API, and automatic CLI detection. The server listens on loopback. Keep keys in your untracked `.env`. Your selected provider receives your question and quoted conversation context. The app keeps the latest 100 messages per browser session in server memory for up to 24 hours, or until the server restarts or you clear History. Provider retention follows your account settings.
+
+Run `npm test` to check chat with local test doubles.
 
 ## Customizing for yourself
 

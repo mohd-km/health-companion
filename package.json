@@ -3,10 +3,14 @@
   "version": "1.0.0",
   "private": false,
   "type": "module",
-  "description": "Open-source mobile-first exercise, ACL recovery, and nutrition reference PWA with interactive blood sugar & insulin simulator.",
+  "description": "Exercise and nutrition PWA with a blood sugar simulator and a configurable AI Input Engine (API key or CLI agent).",
   "scripts": {
     "demo": "node server.mjs",
-    "start": "node server.mjs"
+    "start": "node server.mjs",
+    "test": "node --test tests/*.test.js"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  }
 }

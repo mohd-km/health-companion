@@ -37,6 +37,8 @@ button { font: inherit; cursor: pointer; }
 :focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; }
 
 /* Sticky frosted-glass header */
+main.page { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
+
 .app-header {
   position: sticky;
   top: 0;
