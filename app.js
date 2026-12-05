@@ -1,4 +1,7 @@
 import { mountExercise } from './exercise.js?v=21';
+import { mountInputEngine } from './composer.js?v=1';
+
+mountInputEngine(document.getElementById('input-engine'));
 
 const tabs = Array.from(document.querySelectorAll('[data-tab]'));
 const exercise = document.getElementById('exercise');
@@ -6,7 +9,7 @@ const diet = document.getElementById('diet');
 
 if ('serviceWorker' in navigator && window.self === window.top) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=20').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=21').catch(() => {});
   });
 }
 

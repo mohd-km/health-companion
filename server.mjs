@@ -1,25 +1,155 @@
-import http from 'http';
-import fs from 'fs';
-import path from 'path';
-import { fileURLToPath } from 'url';
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { randomUUID } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import { createProvider } from './chat-provider.mjs';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
-const port = Number(process.env.PORT || 4173);
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.js': 'application/javascript; charset=utf-8', '.webp': 'image/webp',
   '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json'
 };
+const sessionCookie = 'hc-chat';
+const sessionLifetime = 24 * 60 * 60;
+const maxMessages = 100;
 
-http.createServer((req, res) => {
-  const p = (req.url || '/').split('?')[0];
-  const rel = p === '/' ? 'index.html' : p.replace(/^\/+/, '');
-  const full = path.resolve(root, rel);
-  if (!full.startsWith(root) || !fs.existsSync(full) || fs.statSync(full).isDirectory()) {
-    res.writeHead(404); res.end('Not found'); return;
+function json(res, status, data) {
+  res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+  res.end(JSON.stringify(data));
+}
+
+async function readJson(req) {
+  let raw = '';
+  for await (const chunk of req.setEncoding('utf8').iterator({ destroyOnReturn: false })) {
+    raw += chunk;
+    if (Buffer.byteLength(raw) > 16_384) {
+      req.resume();
+      return null;
+    }
   }
-  res.writeHead(200, { 'Content-Type': MIME[path.extname(full).toLowerCase()] || 'application/octet-stream' });
-  fs.createReadStream(full).pipe(res);
-}).listen(port, '127.0.0.1', () => {
-  console.log('Health Companion running at http://127.0.0.1:' + port);
-});
+  try { return JSON.parse(raw); } catch { return null; }
+}
+
+function lineage(messages, target) {
+  const context = [];
+  let quoted = target;
+  while (quoted && context.length < 12) {
+    context.unshift({ role: quoted.role, content: quoted.text });
+    quoted = messages.find(message => message.id === quoted.replyTo);
+  }
+  return context;
+}
+
+export function createServer({ provider = createProvider() } = {}) {
+  const sessions = new Map();
+
+  async function chat(req, res) {
+    const host = req.headers.host;
+    if (!/^(localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i.test(host || '') ||
+        (req.headers.origin && req.headers.origin !== 'http://' + host)) {
+      return json(res, 403, { error: 'Open Health Companion on its local address.' });
+    }
+    if (req.method !== 'GET' && req.method !== 'POST') {
+      res.setHeader('Allow', 'GET, POST');
+      return json(res, 405, { error: 'Use GET or POST.' });
+    }
+
+    let body;
+    if (req.method === 'POST') {
+      if (req.headers['content-type']?.split(';')[0] !== 'application/json') {
+        return json(res, 415, { error: 'Send a JSON request.' });
+      }
+      body = await readJson(req);
+      if (!body || (body.action !== 'clear' &&
+          (typeof body.message !== 'string' || !body.message.trim() || body.message.length > 2000 ||
+            (body.replyTo != null && typeof body.replyTo !== 'string')))) {
+        return json(res, 400, { error: 'Enter a question of up to 2,000 characters.' });
+      }
+    }
+
+    const now = Date.now();
+    const id = (req.headers.cookie || '').match(/(?:^|;\s*)hc-chat=([\da-f-]{36})(?:;|$)/)?.[1];
+    let session = sessions.get(id);
+    if (!session || session.expiry <= now) {
+      for (const [key, state] of sessions) {
+        if (state.expiry <= now) sessions.delete(key);
+      }
+      if (sessions.size >= 128) return json(res, 503, { error: 'Chat is busy. Try again later.' });
+      const newId = randomUUID();
+      session = { messages: [], expiry: now + sessionLifetime * 1000, pending: false, version: 0 };
+      sessions.set(newId, session);
+      res.setHeader('Set-Cookie', `${sessionCookie}=${newId}; Path=/api/chat; HttpOnly; SameSite=Strict; Max-Age=${sessionLifetime}`);
+    }
+
+    const history = () => json(res, 200, { messages: session.messages, mode: provider.mode });
+    if (req.method === 'GET') return history();
+    if (body.action === 'clear') {
+      session.version += 1;
+      session.messages = [];
+      return history();
+    }
+    if (session.pending) return json(res, 409, { error: 'Wait for the current reply.' });
+
+    const target = session.messages.find(item => item.id === body.replyTo);
+    if (body.replyTo != null && !target) {
+      return json(res, 409, { error: 'That reply is no longer in History. Start a fresh question.' });
+    }
+    const user = {
+      id: randomUUID(), threadId: target?.threadId || randomUUID(), role: 'user',
+      text: body.message.trim(), replyTo: target?.id || null, quote: target?.text.slice(0, 160) || null
+    };
+    const input = [
+      ...lineage(session.messages, target),
+      { role: 'user', content: target ? `Replying to this quote: ${JSON.stringify(target.text)}\n\n${user.text}` : user.text }
+    ];
+    const version = session.version;
+    session.pending = true;
+    try {
+      const answer = (await provider.answer(input))?.trim();
+      if (!answer) throw new Error('Empty answer');
+      if (version === session.version) {
+        session.messages.push(user, {
+          id: randomUUID(), role: 'assistant', threadId: user.threadId, text: answer.slice(0, 4000), replyTo: user.id
+        });
+        session.messages = session.messages.slice(-maxMessages);
+      }
+      return history();
+    } catch {
+      return json(res, 502, { error: 'The configured provider could not answer. Check its key, model or CLI sign-in and try again.' });
+    } finally {
+      session.pending = false;
+    }
+  }
+
+  return http.createServer((req, res) => {
+    const pathname = (req.url || '/').split('?')[0];
+    if (pathname === '/api/chat') {
+      chat(req, res).catch(() => json(res, 500, { error: 'Chat could not handle the request.' }));
+      return;
+    }
+    const relative = pathname === '/' ? 'index.html' : pathname.slice(1);
+    const type = MIME[path.extname(relative)];
+    const isPublic = /^[\w.-]+$/.test(relative) && !relative.startsWith('.') ||
+      /^(assets|docs)\/[\w/-]+\.[\w]+$/.test(relative);
+    const file = path.join(root, relative);
+    if (!isPublic || !type || !fs.statSync(file, { throwIfNoEntry: false })?.isFile()) {
+      res.writeHead(404);
+      res.end('Not found');
+      return;
+    }
+    res.writeHead(200, { 'Content-Type': type });
+    fs.createReadStream(file).pipe(res);
+  });
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const envFile = path.join(root, '.env');
+  if (fs.existsSync(envFile)) process.loadEnvFile(envFile);
+  const port = Number(process.env.PORT || 4173);
+  const server = createServer();
+  server.listen(port, '127.0.0.1', () => {
+    console.log('Health Companion running at http://127.0.0.1:' + server.address().port);
+  });
+}
