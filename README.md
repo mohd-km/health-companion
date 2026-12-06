@@ -12,6 +12,7 @@ I originally built this app for myself and my parents to track our daily health,
 
 ### Exercise tab
 - **Weekly Strength & Cardio Tracker:** Dual daily tick buttons for **Strength** (workout / 20 min) and **Cardio** (10k steps / 20 min), live streak counters, a Mon–Sat weekly strip, and completion popups, all persisted locally in `localStorage`.
+- **Read-Only Sleep Score Card:** Color-coded 0–100 Sleep Score (`>=80` green, `65–79` amber, `<65` coral/red), sleep duration, bedtime–wake window, 4-stage breakdown (Deep, REM, Light, Awake), resting heart rate and SpO2, 7-day mini strip, and a muted `—` empty state. Switch between anonymized demo payloads from **Android Health Connect**, **Google Health API**, **Apple HealthKit**, or **No data**.
 - **Health Stats Dashboard:** Tap **Health stats** to view 6 KPIs (Strength streak, Best streak, Total strength, Cardio streak, Total cardio, Since start), a 6-week Strength vs. Cardio SVG bar chart, and an interactive monthly calendar.
 - **Three Training Splits:** Switch between **Push / Pull / Legs**, **Upper / Lower**, and **Home workout**, with auto-collapsing **Warm-up**, **Resistance**, and **Cool-down** cards, start/finish exercise photos, and lazy-mounted video demos.
 
@@ -53,6 +54,7 @@ Run `npm test` to check chat with local test doubles.
 - **Exercise splits & moves:** Edit `exercise.js` and `exercise-data.js`.
 - **Diet guide & meal windows:** Edit `diet.js` and swap any illustrations in `assets/`.
 - **Tracker storage:** Runs 100% locally via `localStorage` (`hc-tracker-v1`), or wire `tracker.js` to your own backend endpoint if you want cross-device sync.
+- **Unified wearable sleep ingestion:** `adapters/wearable-sleep-adapter.js` normalizes sleep sessions and vitals from **Android Health Connect Webhook** (JSON POST / Changes API), **Google Health API** (OAuth REST), and **Apple HealthKit** (on-device / Shortcuts / companion export) with idempotent deduplication and deterministic Sleep Score calculation. See [docs/sleep-ingestion.md](docs/sleep-ingestion.md).
 
 ## License
 

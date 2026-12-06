@@ -1,4 +1,4 @@
-import { mountExercise } from './exercise.js?v=21';
+import { mountExercise } from './exercise.js?v=22';
 import { mountInputEngine } from './composer.js?v=1';
 
 mountInputEngine(document.getElementById('input-engine'));
@@ -9,7 +9,7 @@ const diet = document.getElementById('diet');
 
 if ('serviceWorker' in navigator && window.self === window.top) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=21').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=22').catch(() => {});
   });
 }
 
@@ -90,15 +90,15 @@ window.addEventListener('pageshow', () => {
   document.querySelectorAll('.guide-card').forEach(g => { g.open = false; });
 });
 
-// Accordion auto-collapse: opening any card (including Guidelines) closes other open cards in the same tab (Weekly tracker stays independent)
+// Accordion auto-collapse: opening any card (including Guidelines) closes other open cards in the same tab (Weekly tracker and Sleep score stay independent)
 document.addEventListener('toggle', e => {
   const el = e.target;
   if (!(el instanceof HTMLDetailsElement) || !el.open) return;
-  if (el.id === 'daily-tracker') return;
+  if (el.id === 'daily-tracker' || el.id === 'sleep-score-card') return;
   const tab = el.closest('section');
   if (!tab) return;
   tab.querySelectorAll('details[open]').forEach(other => {
-    if (other !== el && other.id !== 'daily-tracker' && !other.contains(el) && !el.contains(other)) {
+    if (other !== el && other.id !== 'daily-tracker' && other.id !== 'sleep-score-card' && !other.contains(el) && !el.contains(other)) {
       other.open = false;
     }
   });

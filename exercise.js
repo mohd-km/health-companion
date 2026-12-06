@@ -1,6 +1,7 @@
 import { cards, workouts } from './exercise-data.js?v=2';
 import { demos } from './exercise-demos.js?v=2';
 import { mountTracker } from './tracker.js?v=20';
+import { mountSleepCard } from './sleep.js?v=1';
 
 const photoBase = new URL('./assets/exercise/', import.meta.url).href;
 
@@ -257,6 +258,7 @@ function sessionMarkup(id) {
 export function mountExercise(root) {
   root.innerHTML = `${guidelines}
     <div id="tracker-slot"></div>
+    <div id="sleep-slot"></div>
     <div class="selector-card">
       <div class="split-tabs" role="group" aria-label="Choose training split"></div>
       <div class="session-tabs" role="tablist" aria-label="Choose workout session"></div>
@@ -270,6 +272,7 @@ export function mountExercise(root) {
     <div class="today-flow exercise-workout" role="tabpanel" id="exercise-session-panel"></div>`;
 
   mountTracker(root.querySelector('#tracker-slot'));
+  mountSleepCard(root.querySelector('#sleep-slot'));
 
   const splitControls = root.querySelector('.split-tabs');
   const sessionControls = root.querySelector('.session-tabs');

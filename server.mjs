@@ -131,8 +131,10 @@ export function createServer({ provider = createProvider() } = {}) {
     }
     const relative = pathname === '/' ? 'index.html' : pathname.slice(1);
     const type = MIME[path.extname(relative)];
-    const isPublic = /^[\w.-]+$/.test(relative) && !relative.startsWith('.') ||
-      /^(assets|docs)\/[\w/-]+\.[\w]+$/.test(relative);
+    const isPublic = !relative.includes('..') && (
+      (/^[\w.-]+$/.test(relative) && !relative.startsWith('.')) ||
+      /^(assets|docs|adapters)\/[\w/.-]+\.[\w]+$/.test(relative)
+    );
     const file = path.join(root, relative);
     if (!isPublic || !type || !fs.statSync(file, { throwIfNoEntry: false })?.isFile()) {
       res.writeHead(404);
