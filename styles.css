@@ -165,25 +165,50 @@ details[open] > summary .chev svg { transform: rotate(180deg); }
   border-top: 1px solid var(--border);
 }
 
-/* Uniform dark-green Guidelines bar (identical height across Exercise & Diet) */
 .guide-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 60px;
+  padding: 0.7rem 1rem;
   margin-bottom: 0.85rem;
-  border-color: #164f3c;
+  border-color: var(--accent-deep);
+  background: var(--accent-deep);
+  color: white;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
-.guide-card > summary {
-  min-height: 70px;
-  background: linear-gradient(135deg, #1a614a 0%, #124736 100%);
-  color: #ffffff;
+.guide-card .summary-title { color: inherit; }
+.guide-card .summary-sub { color: #e6f0eb; }
+.guide-card .chev { background: #ffffff29; color: white; }
+.guide-card .chev svg { transform: rotate(-90deg); }
+.guidelines-dialog {
+  width: min(660px, calc(100% - 32px));
+  max-height: 85dvh;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--text);
+  overscroll-behavior: contain;
 }
-.guide-card > summary .summary-title { color: #ffffff; }
-.guide-card > summary .summary-sub {
-  color: rgba(255, 255, 255, 0.82);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.guidelines-dialog::backdrop { background: #14211b80; }
+.guidelines-dialog form {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  background: var(--surface);
 }
-.guide-card > summary .count-pill { background: rgba(255, 255, 255, 0.16); color: #ffffff; }
-.guide-card > summary .chev { background: rgba(255, 255, 255, 0.16); color: #ffffff; }
+.guidelines-dialog h2 { margin: 0; font-size: 1.15rem; }
+.guidelines-dialog .refresh-btn { min-height: 44px; margin: 0; }
 
 .guide-list {
   list-style: none;

@@ -3,51 +3,10 @@
   margin-bottom: 0.75rem;
 }
 
-/* Prominent darker Guidelines bar (distinct from white subsection dropdowns) */
-.guide-card {
-  border-color: #164f3c;
-}
-
-.guide-card > summary {
-  min-height: 70px;
-  background: linear-gradient(135deg, #1a614a 0%, #124736 100%);
-  color: #ffffff;
-}
-
-.guide-card > summary .summary-title {
-  color: #ffffff;
-}
-
-.guide-card > summary .summary-sub {
-  color: rgba(255, 255, 255, 0.8);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 .refresh-in-tracker {
   margin-top: 0;
   margin-bottom: 0.1rem;
   background: var(--surface-subtle);
-}
-
-.guide-card > summary .count-pill {
-  background: rgba(255, 255, 255, 0.18);
-  color: #ffffff;
-}
-
-.guide-card > summary .chev {
-  background: rgba(255, 255, 255, 0.18);
-  color: #ffffff;
-}
-
-.guide-card[open] > summary .chev {
-  background: rgba(255, 255, 255, 0.28);
-  color: #ffffff;
-}
-
-.guide-card > .card-body {
-  padding-top: 0.9rem;
 }
 
 /* Daily exercise tracker */

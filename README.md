@@ -10,6 +10,8 @@ I originally built this app for myself and my parents to track our daily health,
 
 ## What is inside
 
+Use `#exercise` or `#diet` to open a tab directly. Query links such as `?tab=diet` also work. Each tab opens its guidelines in a scrollable window.
+
 ### Exercise tab
 - **Weekly Strength & Cardio Tracker:** Dual daily tick buttons for **Strength** (workout / 20 min) and **Cardio** (10k steps / 20 min), live streak counters, a Mon–Sat weekly strip, and completion popups, all persisted locally in `localStorage`.
 - **Read-Only Sleep Score Card:** Color-coded 0–100 Sleep Score (`>=80` green, `65–79` amber, `<65` coral/red), sleep duration, bedtime–wake window, 4-stage breakdown (Deep, REM, Light, Awake), resting heart rate and SpO2, 7-day mini strip, and a muted `—` empty state. Switch between anonymized demo payloads from **Android Health Connect**, **Google Health API**, **Apple HealthKit**, or **No data**.
@@ -19,7 +21,7 @@ I originally built this app for myself and my parents to track our daily health,
 ### Diet tab
 - **Live Eating-Window Advisor:** Checks your local time and shows whether you are in a meal window, digestion window, or night fasting window, with a one-tap refresh button.
 - **6-Scenario Blood Sugar & Insulin Simulator:** Tap any habit (`Balanced plate`, `Frequent snacks`, `Walk after meal`, `White rice / fried`, `Sweet tea / juice`, `Late dinner 10 pm`) to compare blood sugar and insulin response curves.
-- **Illustrated Food Guide:** Collapsible **Guidelines** (balanced plate diagram, glycaemic index explainer, daily nutrient table), **What to eat** (12 illustrated whole-food categories), and **What to avoid** (11 illustrated categories).
+- **Illustrated Food Guide:** **Guidelines** (balanced plate diagram, glycaemic index explainer, daily nutrient table), **What to eat** (12 illustrated whole-food categories), and **What to avoid** (11 illustrated categories).
 
 ### Input Engine
 
