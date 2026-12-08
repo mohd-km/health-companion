@@ -6,17 +6,31 @@ import { mountSleepCard } from './sleep.js?v=1';
 const photoBase = new URL('./assets/exercise/', import.meta.url).href;
 
 // 3 general-audience training splits
-const splits = [
-  { title: 'Push / Pull / Legs', short: 'PPL', sessions: ['push', 'pull', 'legs'] },
+export const splits = [
+  { title: 'Push / Pull / Legs', short: 'PPL', sessions: ['pull', 'push', 'legs'] },
   { title: 'Upper / Lower', short: 'Upper / Lower', sessions: ['upper', 'lower'] },
-  { title: 'Home workout', short: 'Home', sessions: ['home-a', 'home-b'] },
+  { title: 'Basic', short: 'Basic', sessions: ['basic-upper', 'basic-lower'] },
 ];
+
+const pplWeekdaySessions = {
+  1: 'pull',
+  2: 'push',
+  3: 'legs',
+  4: 'pull',
+  5: 'push',
+  6: 'legs',
+};
+
+/** Return the default Push/Pull/Legs session for the given local date (Mon/Thu pull, Tue/Fri push, Wed/Sat legs). */
+export function defaultPplSession(date = new Date()) {
+  return pplWeekdaySessions[date.getDay()] || splits[0].sessions[0];
+}
 
 const lowerWarmUp = 'Spend 5–10 minutes warming up before lower-body loading using light movement, mobility, and unloaded rehearsals of your squat, hinge, or calf raise.';
 const gymRest = 'Rest 90–120 seconds between heavy compound sets and 60–90 seconds between smaller isolation moves.';
 const homeRest = 'Start with 1–2 sets per move where the card lists reps only. Leave 2–3 smooth reps in reserve. Rest 90–120 seconds after harder work and 60–90 seconds after smaller moves.';
 
-const sessions = {
+export const sessions = {
   push: {
     tab: 'Push',
     title: 'Push day',
@@ -47,33 +61,66 @@ const sessions = {
     sub: 'Quads · Hinge · Hamstrings · Calves',
     guidance: 'Pick a quad, hinge, and hamstring choice. Add a single-leg option and a calf exercise to round out the session.',
   },
-  'home-a': {
-    tab: 'Home A',
-    title: 'Home A',
-    label: 'Home A · Push, Squat & Core',
-    sub: 'Push-up · Upper back · Quads · Biceps · Core',
-    guidance: 'Pick a push-up, prone W-to-Y reach, biceps curl, a squat option, and dead bug.',
-    slots: [
-      ['Upper push', 'Wall push-up'],
-      ['Back and shoulder blades', 'Prone W-to-Y reach'],
-      ['Knee-dominant and quads', 'Shallow squat'],
-      ['Arms and shoulders', 'Self-resisted biceps curl'],
-      ['Core', 'Dead bug'],
+  'basic-upper': {
+    tab: 'Upper',
+    title: 'Basic Upper',
+    label: 'Basic Upper · Push, Back & Posture',
+    sub: 'Push-up · Upper back · Arms & shoulders · Posture',
+    guidance: 'Keep one upper push and one back exercise as your main choices, then pick one or two arm or shoulder moves. Use the counter-supported dumbbell row with a light dumbbell, or prone W-to-Y reach or prone pull-down with bodyweight.',
+    includeCardio: false,
+    warmUpIntro: 'Start with easy movement, then pick the neck, upper-back, and shoulder-blade posture drills that suit your session.',
+    warmUpCards: [
+      'easy-march',
+      'shoulder-rolls',
+      'easy-arm-reaches',
+      'chin-tuck',
+      'neck-turns',
+      'side-neck-tilt',
+      'standing-upper-back-rotation',
+      'standing-upper-back-extension',
+      'wall-slide',
+      'standing-w',
+      'shoulder-blade-glide',
     ],
-  },
-  'home-b': {
-    tab: 'Home B',
-    title: 'Home B',
-    label: 'Home B · Back, Hips & Core',
-    sub: 'Push-up · Rows · Glutes/Hinge · Calves · Core',
-    guidance: 'Pick a push-up, a supported row or prone pull-down, a bridge or hinge, a calf raise, and side plank.',
+    coolDownCards: [
+      'level-walking',
+      'wall-chest-stretch',
+      'wall-lat-reach',
+      'open-book',
+      'standing-chest-opener',
+    ],
     slots: [
       ['Upper push', 'Wall push-up'],
       ['Back and shoulder blades', 'Counter-supported dumbbell row'],
+      ['Arms and shoulders', 'Self-resisted biceps curl'],
+    ],
+  },
+  'basic-lower': {
+    tab: 'Lower',
+    title: 'Basic Lower',
+    label: 'Basic Lower · Quads, Hips & Core',
+    sub: 'Quads · Hinge · Single-leg · Calves · Core',
+    guidance: 'Pick one quad option, one hinge or hamstring curl, one single-leg option, one calf raise, and one core move. Repeat your main choices across Basic Lower days to progress steadily.',
+    includeCardio: true,
+    warmUpIntro: 'Walk on level ground for 4 minutes and march lightly for 2 minutes. Spend 1 minute each on forward toe taps, heel digs, supported calf raises, and shallow squat rehearsals.',
+    warmUpCards: [
+      'easy-march',
+      'forward-toe-taps',
+      'pelvic-tilt',
+      'supine-heel-slide',
+      'band-terminal-knee-extension-tke',
+      'standing-weight-shift',
+    ],
+    coolDownCards: [
+      'level-walking',
+      'standing-hip-flexor-stretch',
+    ],
+    slots: [
+      ['Knee-dominant and quads', 'Shallow squat'],
       ['Hip hinge and hamstrings', 'Two-leg glute bridge'],
+      ['Single-leg and hip choices', 'Supported low step-up'],
       ['Calves and ankles', 'Wall-supported calf raise'],
-      ['Core', 'Side plank'],
-      ['Single-leg and hip choices'],
+      ['Core', 'Dead bug'],
     ],
   },
 };
@@ -123,7 +170,7 @@ const guidelines = `
       <ul class="guide-list">
         <li>
           <strong>1. Choose your split</strong>
-          <span><strong>Push / Pull / Legs:</strong> up to 6 sessions/week. <strong>Upper / Lower:</strong> 4–5 sessions/week. <strong>Home workout:</strong> 2–3 nonconsecutive days (Home A / Home B).</span>
+          <span><strong>Push / Pull / Legs:</strong> 6 days/week (Mon–Sat: Pull / Push / Legs × 2, Sunday rest), automatically pre-selected by weekday. <strong>Upper / Lower:</strong> 4–5 sessions/week. <strong>Basic:</strong> 6-day alternating no-gym fallback (Basic Upper / Basic Lower) or a 1-for-1 substitute whenever you miss a gym day.</span>
         </li>
         <li>
           <strong>2. Follow the 3-phase flow</strong>
@@ -227,29 +274,38 @@ function workoutPhase(pillText, pillClass, flowClass, title, sub, content) {
   </details>`;
 }
 
+function filterGroupCards(group, allowed) {
+  if (!group || !allowed) return group;
+  return { ...group, cards: group.cards.filter(cardId => allowed.includes(cardId)) };
+}
+
 function sessionMarkup(id) {
   const session = sessions[id];
-  const home = id.startsWith('home-');
-  const groups = workouts[home ? 'home' : id];
+  const basic = id.startsWith('basic-');
+  const groups = workouts[basic ? 'home' : id];
   const byPhase = (phase) => groups.filter((group) => group.phase === phase);
-  const resistance = home
+  const resistance = basic
     ? session.slots.map(([title, primary]) => groupMarkup(groups.find(group => group.title === title), primary))
     : byPhase('RESISTANCE').map(group => groupMarkup(group));
-  const conditioning = byPhase('CARDIO').map(group => groupMarkup(group));
+  const conditioning = (!basic || session.includeCardio)
+    ? byPhase('CARDIO').map(group => groupMarkup(group))
+    : [];
 
+  const warmGroups = byPhase('WARM-UP').map(group => filterGroupCards(group, session.warmUpCards));
   const warmBody = `
-    ${home ? '<p class="group-intro">Walk on level ground for 4 minutes and march lightly for 2 minutes. Spend 1 minute each on toe taps, heel digs, supported calf raises, and bodyweight squat rehearsals plus upper-body mobility.</p>' : ''}
-    ${byPhase('WARM-UP').map(group => groupMarkup(group)).join('')}`;
+    ${session.warmUpIntro ? `<p class="group-intro">${escape(session.warmUpIntro)}</p>` : ''}
+    ${warmGroups.map(group => groupMarkup(group)).join('')}`;
 
   const resBody = `
     <p class="group-intro">${session.guidance}</p>
-    <p class="group-rest">${home ? homeRest : gymRest}</p>
+    <p class="group-rest">${basic ? homeRest : gymRest}</p>
     <div class="nested-stack">${[...resistance, ...conditioning].join('')}</div>`;
 
-  const coolBody = byPhase('COOL-DOWN').map(group => groupMarkup(group)).join('');
+  const coolGroups = byPhase('COOL-DOWN').map(group => filterGroupCards(group, session.coolDownCards));
+  const coolBody = coolGroups.map(group => groupMarkup(group)).join('');
 
   return [
-    workoutPhase(home || id === 'legs' || id === 'lower' ? '10 min' : '5–8 min', 'pill-warm', 'flow-warm', 'Warm-up', 'Mobility & prep', warmBody),
+    workoutPhase(id === 'legs' || id === 'lower' || id === 'basic-lower' ? '10 min' : '5–8 min', 'pill-warm', 'flow-warm', 'Warm-up', 'Mobility & prep', warmBody),
     workoutPhase('Main', 'pill-g1', 'flow-g1', 'Resistance', `${resistance.length} groups`, resBody),
     workoutPhase('5 min', 'pill-cool', 'flow-cool', 'Cool-down', 'Stretches & breath', coolBody),
   ].join('');
@@ -281,7 +337,7 @@ export function mountExercise(root) {
   const subEl = root.querySelector('#session-sub');
 
   let splitIndex = 0;
-  let sessionId = splits[0].sessions[0];
+  let sessionId = defaultPplSession();
 
   splitControls.innerHTML = splits.map(({ title }, index) =>
     `<button type="button" class="split-btn" aria-pressed="${index === splitIndex}">${title}</button>`
@@ -342,7 +398,7 @@ export function mountExercise(root) {
     const next = [...splitControls.children].indexOf(button);
     if (next === splitIndex) return;
     splitIndex = next;
-    sessionId = splits[next].sessions[0];
+    sessionId = next === 0 ? defaultPplSession() : splits[next].sessions[0];
     showSplit();
   }, options);
 
