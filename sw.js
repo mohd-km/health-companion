@@ -1,4 +1,4 @@
-const cacheName = 'health-companion-v4';
+const cacheName = 'health-companion-v5';
 const publicAssets = [
   '/manifest.webmanifest?v=19',
   '/icon.svg?v=19',
