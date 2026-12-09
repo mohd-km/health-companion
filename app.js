@@ -1,5 +1,5 @@
 import { mountExercise } from './exercise.js?v=23';
-import { mountInputEngine } from './composer.js?v=1';
+import { mountInputEngine } from './composer.js?v=2';
 
 mountInputEngine(document.getElementById('input-engine'));
 
@@ -9,7 +9,7 @@ const diet = document.getElementById('diet');
 
 if ('serviceWorker' in navigator && window.self === window.top) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=24').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=25').catch(() => {});
   });
 }
 
