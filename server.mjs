@@ -14,6 +14,9 @@ const MIME = {
 const sessionCookie = 'hc-chat';
 const sessionLifetime = 24 * 60 * 60;
 const maxMessages = 100;
+const maxAttachments = 3;
+const maxAttachmentBytes = 20_000;
+const attachTypes = /\.(txt|md|csv|json)$/i;
 
 function json(res, status, data) {
   res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
@@ -24,12 +27,35 @@ async function readJson(req) {
   let raw = '';
   for await (const chunk of req.setEncoding('utf8').iterator({ destroyOnReturn: false })) {
     raw += chunk;
-    if (Buffer.byteLength(raw) > 16_384) {
+    if (Buffer.byteLength(raw) > 128_000) {
       req.resume();
       return null;
     }
   }
   try { return JSON.parse(raw); } catch { return null; }
+}
+
+function parseAttachments(raw) {
+  if (raw == null) return [];
+  if (!Array.isArray(raw) || raw.length > maxAttachments) return null;
+  const parsed = [];
+  for (const item of raw) {
+    if (!item || typeof item.name !== 'string' || typeof item.text !== 'string') return null;
+    const name = item.name.trim().slice(0, 120);
+    if (!name || !attachTypes.test(name) || Buffer.byteLength(item.text, 'utf8') > maxAttachmentBytes) return null;
+    parsed.push({ name, text: item.text, size: Buffer.byteLength(item.text, 'utf8') });
+  }
+  return parsed;
+}
+
+function formatUserContent(text, target, attachments = []) {
+  const parts = [];
+  if (target) parts.push(`Replying to this quote: ${JSON.stringify(target.text)}`);
+  parts.push(text);
+  for (const file of attachments) {
+    parts.push(`Attached file ${JSON.stringify(file.name)}:\n${file.text}`);
+  }
+  return parts.join('\n\n');
 }
 
 function lineage(messages, target) {
@@ -57,15 +83,33 @@ export function createServer({ provider = createProvider() } = {}) {
     }
 
     let body;
+    let attachments = [];
     if (req.method === 'POST') {
       if (req.headers['content-type']?.split(';')[0] !== 'application/json') {
         return json(res, 415, { error: 'Send a JSON request.' });
       }
       body = await readJson(req);
-      if (!body || (body.action !== 'clear' &&
-          (typeof body.message !== 'string' || !body.message.trim() || body.message.length > 2000 ||
-            (body.replyTo != null && typeof body.replyTo !== 'string')))) {
+      if (!body || typeof body !== 'object') {
         return json(res, 400, { error: 'Enter a question of up to 2,000 characters.' });
+      }
+      if (body.action !== 'clear') {
+        const validMessage = typeof body.message === 'string' && body.message.trim() && body.message.length <= 2000;
+        if (!validMessage) {
+          return json(res, 400, { error: 'Enter a question of up to 2,000 characters.' });
+        }
+        if (body.action === 'edit') {
+          if (typeof body.id !== 'string' || !body.id.trim()) {
+            return json(res, 400, { error: 'Select a sent message to edit.' });
+          }
+        } else {
+          if (body.replyTo != null && typeof body.replyTo !== 'string') {
+            return json(res, 400, { error: 'Enter a question of up to 2,000 characters.' });
+          }
+          attachments = parseAttachments(body.attachments);
+          if (!attachments) {
+            return json(res, 400, { error: 'Attach up to 3 plain-text files (.txt, .md, .csv or .json) up to 20 KB each.' });
+          }
+        }
       }
     }
 
@@ -92,17 +136,55 @@ export function createServer({ provider = createProvider() } = {}) {
     }
     if (session.pending) return json(res, 409, { error: 'Wait for the current reply.' });
 
+    if (body.action === 'edit') {
+      const existing = session.messages.find(item => item.id === body.id && item.role === 'user');
+      if (!existing) {
+        return json(res, 409, { error: 'That message is no longer in History.' });
+      }
+      const parent = existing.replyTo ? session.messages.find(item => item.id === existing.replyTo) : null;
+      const trimmed = body.message.trim();
+      const input = [
+        ...lineage(session.messages, parent),
+        { role: 'user', content: formatUserContent(trimmed, parent) }
+      ];
+      const version = session.version;
+      session.pending = true;
+      try {
+        const answer = (await provider.answer(input))?.trim();
+        if (!answer) throw new Error('Empty answer');
+        if (version === session.version) {
+          existing.text = trimmed;
+          existing.edited = true;
+          const reply = session.messages.find(item => item.role === 'assistant' && item.replyTo === existing.id);
+          if (reply) {
+            reply.text = answer.slice(0, 4000);
+          } else {
+            session.messages.push({
+              id: randomUUID(), role: 'assistant', threadId: existing.threadId, text: answer.slice(0, 4000), replyTo: existing.id
+            });
+            session.messages = session.messages.slice(-maxMessages);
+          }
+        }
+        return history();
+      } catch {
+        return json(res, 502, { error: 'The configured provider could not answer. Check its key, model or CLI sign-in and try again.' });
+      } finally {
+        session.pending = false;
+      }
+    }
+
     const target = session.messages.find(item => item.id === body.replyTo);
     if (body.replyTo != null && !target) {
       return json(res, 409, { error: 'That reply is no longer in History. Start a fresh question.' });
     }
     const user = {
       id: randomUUID(), threadId: target?.threadId || randomUUID(), role: 'user',
-      text: body.message.trim(), replyTo: target?.id || null, quote: target?.text.slice(0, 160) || null
+      text: body.message.trim(), replyTo: target?.id || null, quote: target?.text.slice(0, 160) || null,
+      ...(attachments.length ? { attachments: attachments.map(({ name, size }) => ({ name, size })) } : {})
     };
     const input = [
       ...lineage(session.messages, target),
-      { role: 'user', content: target ? `Replying to this quote: ${JSON.stringify(target.text)}\n\n${user.text}` : user.text }
+      { role: 'user', content: formatUserContent(user.text, target, attachments) }
     ];
     const version = session.version;
     session.pending = true;

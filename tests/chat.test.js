@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import test from 'node:test';
 import { createProvider } from '../chat-provider.mjs';
+import { deliveryState, MAX_ATTACHMENT_BYTES, MAX_ATTACHMENTS, validateAttachment } from '../composer.js';
 import { createServer } from '../server.mjs';
 
 async function localChat(t, provider) {
@@ -133,4 +134,80 @@ test('an explicit CLI command takes priority and receives literal input on stdin
   const reply = await provider.answer([{ role: 'user', content: message }]);
   assert.match(reply, /Health Companion/);
   assert.equal(JSON.parse(reply.split('Conversation (JSON):\n')[1])[0].content, message);
+});
+
+test('editing a sent message updates text, marks edited, and refreshes its reply', async t => {
+  const prompts = [];
+  const { client } = await localChat(t, { mode: 'agent', answer(input) {
+    prompts.push(input);
+    return 'Reply to: ' + input.at(-1).content;
+  } });
+  const chat = client();
+  const initial = (await chat({ message: 'How many warm-up sets?' })).messages;
+  const userMsg = initial[0];
+  const edited = await chat({ action: 'edit', id: userMsg.id, message: 'How many leg warm-up sets?' });
+  assert.equal(edited.status, 200);
+  assert.equal(edited.messages.length, 2);
+  assert.equal(edited.messages[0].text, 'How many leg warm-up sets?');
+  assert.equal(edited.messages[0].edited, true);
+  assert.equal(edited.messages[1].text, 'Reply to: How many leg warm-up sets?');
+  assert.equal((await chat({ action: 'edit', id: initial[1].id, message: 'Cannot edit assistant' })).status, 409);
+  assert.equal((await chat({ action: 'edit', id: 'missing-id', message: 'Missing' })).status, 409);
+  assert.equal((await chat({ action: 'edit', id: '', message: 'Empty id' })).status, 400);
+});
+
+test('plain-text attachments are validated, forwarded to the provider, and stored as metadata', async t => {
+  const prompts = [];
+  const { client } = await localChat(t, { mode: 'agent', answer(input) {
+    prompts.push(input);
+    return 'Reviewed attachment.';
+  } });
+  const chat = client();
+  const ok = await chat({
+    message: 'Check my log',
+    attachments: [{ name: 'week.csv', text: 'day,strength\nMon,1\nTue,1' }]
+  });
+  assert.equal(ok.status, 200);
+  assert.deepEqual(ok.messages[0].attachments, [{ name: 'week.csv', size: 24 }]);
+  assert.match(prompts[0][0].content, /Attached file "week\.csv":\nday,strength/);
+
+  assert.equal((await chat({
+    message: 'Bad type',
+    attachments: [{ name: 'photo.png', text: 'binary' }]
+  })).status, 400);
+  assert.equal((await chat({
+    message: 'Too many',
+    attachments: [1, 2, 3, 4].map(n => ({ name: `f${n}.txt`, text: 'ok' }))
+  })).status, 400);
+  assert.equal((await chat({
+    message: 'Too large',
+    attachments: [{ name: 'big.txt', text: 'a'.repeat(MAX_ATTACHMENT_BYTES + 1) }]
+  })).status, 400);
+});
+
+test('transient provider failure allows retry and composer helpers classify delivery and attachments', async t => {
+  let attempt = 0;
+  const { client } = await localChat(t, { mode: 'openai', answer() {
+    attempt += 1;
+    if (attempt === 1) throw new Error('temporary outage');
+    return 'Recovered reply';
+  } });
+  const chat = client();
+  assert.equal((await chat({ message: 'Retry me' })).status, 502);
+  assert.deepEqual((await chat()).messages, []);
+  const retried = await chat({ message: 'Retry me' });
+  assert.equal(retried.status, 200);
+  assert.equal(retried.messages[1].text, 'Recovered reply');
+
+  assert.equal(validateAttachment({ name: 'notes.md', size: 100 }, 0), '');
+  assert.match(validateAttachment({ name: 'notes.md', size: 100 }, MAX_ATTACHMENTS), /Attach up to 3/);
+  assert.match(validateAttachment({ name: 'photo.jpg', size: 100 }, 0), /\.txt, \.md, \.csv or \.json/);
+  assert.match(validateAttachment({ name: 'big.txt', size: MAX_ATTACHMENT_BYTES + 1 }, 0), /over 20 KB/);
+
+  assert.equal(deliveryState({ role: 'assistant', id: 'a1' }, []), null);
+  assert.equal(deliveryState({ role: 'user', id: 'u1', delivery: 'failed' }, []), 'failed');
+  assert.equal(deliveryState({ role: 'user', id: 'u1' }, [{ role: 'user', id: 'u1' }]), 'sent');
+  assert.equal(deliveryState({ role: 'user', id: 'u1' }, [
+    { role: 'user', id: 'u1' }, { role: 'assistant', id: 'a1', replyTo: 'u1' }
+  ]), 'answered');
 });

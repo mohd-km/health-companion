@@ -25,7 +25,7 @@ Use `#exercise` or `#diet` to open a tab directly. Query links such as `?tab=die
 
 ### Input Engine
 
-Ask about the Exercise and Diet guides from the bottom dock. Open **History** to see messages, choose **Reply** on a message to quote it and continue its thread, or send a fresh question without a quote. To clear all messages, tap the trash icon, then tap the checkmark.
+Ask about the Exercise and Diet guides from the bottom dock. Open **History** to review messages, tap **Reply** on any message to quote it and continue its thread, tap **Edit** on a sent message to revise it and refresh its reply, or attach up to three plain-text files (`.txt`, `.md`, `.csv`, `.json`, up to 20 KB each). Delivery ticks show sending, sent, answered, and failed states, with one-tap **Retry** if a provider request fails. To clear all messages, tap the trash icon, then tap the checkmark.
 
 ## Run locally in 30 seconds
 

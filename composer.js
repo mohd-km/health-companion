@@ -3,10 +3,22 @@ const icons = {
   confirm: '<path d="m5 12 4 4L19 6"/>',
   close: '<path d="m6 6 12 12M18 6 6 18"/>',
   send: '<path d="M12 19V5m-6 6 6-6 6 6"/>',
-  reply: '<path d="m10 5-6 6 6 6M4 11h10a5 5 0 0 1 5 5v2"/>'
+  reply: '<path d="m10 5-6 6 6 6M4 11h10a5 5 0 0 1 5 5v2"/>',
+  edit: '<path d="M4 20h4L19 9l-4-4L4 16v4zm9-13 4 4"/>',
+  retry: '<path d="M4 12a8 8 0 1 0 2.3-5.7M4 4v5h5"/>',
+  attach: '<path d="m20 11-8.5 8.5a5 5 0 0 1-7-7L13 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L14 7"/>',
+  sending: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
+  sent: '<path d="m5 12 4 4L19 6"/>',
+  answered: '<path d="m2 12 4 4L16 6M10 15l1 1L22 6"/>',
+  failed: '<circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 3.5v.5"/>'
 };
 const icon = name => `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
   stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${icons[name]}</svg>`;
+
+export const MAX_ATTACHMENTS = 3;
+export const MAX_ATTACHMENT_BYTES = 20_000;
+const ATTACH_TYPES = /\.(txt|md|csv|json)$/i;
+const deliveryLabels = { sending: 'Sending', sent: 'Sent', answered: 'Answered', failed: 'Not delivered' };
 
 async function request(payload) {
   let response;
@@ -22,6 +34,19 @@ async function request(payload) {
   return result;
 }
 
+export function validateAttachment(file, count) {
+  if (count >= MAX_ATTACHMENTS) return `Attach up to ${MAX_ATTACHMENTS} files at a time.`;
+  if (!ATTACH_TYPES.test(file.name)) return 'Attach plain text files: .txt, .md, .csv or .json.';
+  if (file.size > MAX_ATTACHMENT_BYTES) return `${file.name} is over 20 KB.`;
+  return '';
+}
+
+export function deliveryState(message, entries) {
+  if (message.role !== 'user') return null;
+  if (message.delivery) return message.delivery;
+  return entries.some(item => item.role === 'assistant' && item.replyTo === message.id) ? 'answered' : 'sent';
+}
+
 export function mountInputEngine(root, { transport = request, prototype = false } = {}) {
   root.innerHTML = `
     <div class="hc-chat-dock">
@@ -35,8 +60,11 @@ export function mountInputEngine(root, { transport = request, prototype = false 
           <div class="hc-chat-quote" hidden>
             <span></span><button type="button" class="hc-icon" aria-label="Cancel reply">${icon('close')}</button>
           </div>
+          <ul class="hc-chat-files" aria-label="Attachments" hidden></ul>
           <div class="hc-chat-row">
             <button type="button" class="hc-chat-history">History</button>
+            <button type="button" class="hc-icon hc-chat-attach" aria-label="Attach text file" title="Attach text file">${icon('attach')}</button>
+            <input type="file" class="hc-chat-file" accept=".txt,.md,.csv,.json,text/plain,text/markdown,text/csv,application/json" multiple hidden>
             <input name="message" aria-label="Ask questions about health" placeholder="Ask questions about health"
               required maxlength="2000" autocomplete="off">
             <button type="submit" class="hc-icon hc-chat-send" aria-label="Send">${icon('send')}</button>
@@ -62,45 +90,100 @@ export function mountInputEngine(root, { transport = request, prototype = false 
   const dialog = find('dialog');
   const dialogSlot = find('.hc-chat-dialog-slot');
   const form = find('form');
-  const input = find('input');
+  const input = find('input[name="message"]');
+  const fileInput = find('.hc-chat-file');
+  const fileList = find('.hc-chat-files');
   const historyButton = find('.hc-chat-history');
   const messages = find('.hc-chat-messages');
   const status = find('.hc-chat-status');
   const quote = find('.hc-chat-quote');
   const clear = find('.hc-chat-clear');
   const send = find('.hc-chat-send');
+  const attach = find('.hc-chat-attach');
   const mode = find('select');
   let replyTo = null;
+  let editing = null;
   let clearing = false;
   let busy = false;
   let entries = [];
+  let failed = [];
+  let files = [];
 
-  function selectReply(message) {
-    replyTo = message?.id || null;
-    quote.hidden = !message;
-    quote.firstElementChild.textContent = message ? 'Replying to ' + message.text.slice(0, 160) : '';
+  function setQuote(text) {
+    quote.hidden = !text;
+    quote.firstElementChild.textContent = text || '';
   }
 
-  function render() {
-    messages.replaceChildren();
-    if (!entries.length) {
-      const empty = document.createElement('li');
-      empty.className = 'hc-chat-empty';
-      empty.textContent = 'Ask a question to start. Tap Reply on a message to continue its thread.';
-      messages.append(empty);
+  function selectReply(message) {
+    editing = null;
+    replyTo = message?.id || null;
+    setQuote(message ? 'Replying to ' + message.text.slice(0, 160) : '');
+  }
+
+  function startEdit(message) {
+    replyTo = null;
+    editing = message?.id || null;
+    setQuote(message ? 'Editing your message' : '');
+    if (message) {
+      input.value = message.text;
+      clearFiles();
     }
-    for (const message of entries) {
-      const row = document.createElement('li');
-      row.className = 'hc-chat-message hc-chat-' + message.role;
-      const bubble = document.createElement('div');
-      if (message.quote) {
-        const quoted = document.createElement('blockquote');
-        quoted.textContent = message.quote;
-        bubble.append(quoted);
+  }
+
+  function renderFiles() {
+    fileList.replaceChildren(...files.map((file, index) => {
+      const chip = document.createElement('li');
+      chip.className = 'hc-chat-file-chip';
+      const name = document.createElement('span');
+      name.textContent = `${file.name} (${Math.max(1, Math.round(file.size / 1000))} KB)`;
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'hc-icon';
+      remove.setAttribute('aria-label', 'Remove ' + file.name);
+      remove.innerHTML = icon('close');
+      remove.addEventListener('click', () => {
+        files.splice(index, 1);
+        renderFiles();
+        input.focus();
+      });
+      chip.append(name, remove);
+      return chip;
+    }));
+    fileList.hidden = !files.length;
+    attach.disabled = busy || files.length >= MAX_ATTACHMENTS || Boolean(editing);
+  }
+
+  function clearFiles() {
+    files = [];
+    renderFiles();
+  }
+
+  function messageRow(message, all) {
+    const row = document.createElement('li');
+    row.className = 'hc-chat-message hc-chat-' + message.role;
+    const bubble = document.createElement('div');
+    if (message.quote) {
+      const quoted = document.createElement('blockquote');
+      quoted.textContent = message.quote;
+      bubble.append(quoted);
+    }
+    const text = document.createElement('p');
+    text.textContent = message.text;
+    bubble.append(text);
+    if (message.attachments?.length) {
+      const list = document.createElement('ul');
+      list.className = 'hc-chat-attached';
+      for (const file of message.attachments) {
+        const item = document.createElement('li');
+        item.textContent = file.name;
+        list.append(item);
       }
-      const text = document.createElement('p');
-      text.textContent = message.text;
-      bubble.append(text);
+      bubble.append(list);
+    }
+    const meta = document.createElement('div');
+    meta.className = 'hc-chat-meta';
+    const state = deliveryState(message, all);
+    if (!message.local) {
       const reply = document.createElement('button');
       reply.type = 'button';
       reply.className = 'hc-chat-reply';
@@ -109,10 +192,59 @@ export function mountInputEngine(root, { transport = request, prototype = false 
         selectReply(message);
         input.focus();
       });
-      bubble.append(reply);
-      row.append(bubble);
-      messages.append(row);
+      meta.append(reply);
     }
+    if (message.role === 'user' && !message.local) {
+      const edit = document.createElement('button');
+      edit.type = 'button';
+      edit.className = 'hc-chat-reply hc-chat-edit';
+      edit.innerHTML = icon('edit') + 'Edit';
+      edit.addEventListener('click', () => {
+        startEdit(message);
+        renderFiles();
+        input.focus();
+      });
+      meta.append(edit);
+    }
+    if (state === 'failed') {
+      const retry = document.createElement('button');
+      retry.type = 'button';
+      retry.className = 'hc-chat-reply hc-chat-retry';
+      retry.innerHTML = icon('retry') + 'Retry';
+      retry.addEventListener('click', () => retrySend(message));
+      meta.append(retry);
+    }
+    if (message.edited) {
+      const edited = document.createElement('span');
+      edited.className = 'hc-chat-edited';
+      edited.textContent = 'Edited';
+      meta.append(edited);
+    }
+    if (state) {
+      const tick = document.createElement('span');
+      tick.className = 'hc-chat-delivery';
+      tick.dataset.delivery = state;
+      tick.setAttribute('role', 'img');
+      tick.setAttribute('aria-label', deliveryLabels[state]);
+      tick.title = deliveryLabels[state];
+      tick.innerHTML = icon(state);
+      meta.append(tick);
+    }
+    bubble.append(meta);
+    row.append(bubble);
+    return row;
+  }
+
+  function render() {
+    const all = [...entries, ...failed];
+    messages.replaceChildren();
+    if (!all.length) {
+      const empty = document.createElement('li');
+      empty.className = 'hc-chat-empty';
+      empty.textContent = 'Ask a question to start. Tap Reply on a message to continue its thread.';
+      messages.append(empty);
+    }
+    for (const message of all) messages.append(messageRow(message, all));
     messages.scrollTop = messages.scrollHeight;
   }
 
@@ -133,25 +265,46 @@ export function mountInputEngine(root, { transport = request, prototype = false 
     render();
   }
 
-  async function update(payload, progress = '') {
+  function setBusy(value) {
+    busy = value;
+    clear.disabled = send.disabled = value;
+    renderFiles();
+  }
+
+  async function update(payload, progress = '', pending = null) {
     if (busy) return false;
     armClear(false);
-    busy = true;
-    clear.disabled = send.disabled = true;
+    setBusy(true);
     status.textContent = progress;
+    if (pending) {
+      failed = failed.filter(item => item.id !== pending.id);
+      failed.push(pending);
+      render();
+    }
     try {
       const result = await transport(payload, mode?.value);
       entries = result.messages;
+      if (pending) failed = failed.filter(item => item.id !== pending.id);
+      if (payload?.action === 'clear') failed = [];
       if (replyTo && !entries.some(message => message.id === replyTo)) selectReply(null);
+      if (editing && !entries.some(message => message.id === editing)) startEdit(null);
       render();
       status.textContent = payload?.action === 'clear' ? 'History cleared.' : '';
       return true;
     } catch (error) {
-      status.textContent = error.message;
+      if (pending) pending.delivery = 'failed';
+      render();
+      status.textContent = error.message + (pending ? ' Tap Retry to send it again.' : '');
       return false;
     } finally {
-      clear.disabled = send.disabled = busy = false;
+      setBusy(false);
     }
+  }
+
+  function retrySend(message) {
+    if (busy) return;
+    message.delivery = 'sending';
+    update(message.payload, 'Waiting for a reply…', message);
   }
 
   historyButton.addEventListener('click', () => {
@@ -163,28 +316,68 @@ export function mountInputEngine(root, { transport = request, prototype = false 
     dock.append(form);
     historyButton.hidden = false;
     armClear(false);
+    if (editing) input.value = '';
     selectReply(null);
+    renderFiles();
     historyButton.focus();
   });
   quote.querySelector('button').addEventListener('click', () => {
+    if (editing) input.value = '';
     selectReply(null);
+    renderFiles();
     input.focus();
   });
   clear.addEventListener('click', () => {
     if (!clearing) return armClear(true);
     update({ action: 'clear' });
   });
+  attach.addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', async () => {
+    const picked = [...fileInput.files];
+    fileInput.value = '';
+    for (const file of picked) {
+      const problem = validateAttachment(file, files.length);
+      if (problem) {
+        status.textContent = problem;
+        break;
+      }
+      files.push({ name: file.name.slice(0, 120), size: file.size, text: await file.text() });
+      status.textContent = '';
+    }
+    renderFiles();
+    input.focus();
+  });
   form.addEventListener('submit', async event => {
     event.preventDefault();
     const draft = input.value;
     const message = draft.trim();
     if (!message || busy) return;
+    const editId = editing;
     const sentReply = replyTo;
+    const sentFiles = files;
     open();
-    if (await update({ message, replyTo: sentReply }, 'Waiting for a reply…')) {
-      if (input.value === draft) input.value = '';
-      if (replyTo === sentReply) selectReply(null);
+    let payload;
+    let pending = null;
+    if (editId) {
+      payload = { action: 'edit', id: editId, message };
+    } else {
+      payload = { message, replyTo: sentReply };
+      if (sentFiles.length) payload.attachments = sentFiles.map(({ name, text }) => ({ name, text }));
+      const target = entries.find(item => item.id === sentReply);
+      pending = {
+        id: 'local-' + Date.now(), role: 'user', text: message, local: true, delivery: 'sending', payload,
+        quote: target?.text.slice(0, 160) || null, attachments: sentFiles.map(({ name, size }) => ({ name, size }))
+      };
+      clearFiles();
+    }
+    if (input.value === draft) input.value = '';
+    if (replyTo === sentReply) selectReply(null);
+    const ok = await update(payload, editId ? 'Updating the reply…' : 'Waiting for a reply…', pending);
+    if (!ok && editId && !input.value) {
+      input.value = draft;
+      startEdit(entries.find(item => item.id === editId));
     }
     if (dialog.open) input.focus();
   });
+  renderFiles();
 }
