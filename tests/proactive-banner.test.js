@@ -19,15 +19,18 @@ test('buildProactiveBannerState supports info, action, rest, and time-aware auto
   assert.equal(action.tone, 'caution');
   assert.equal(action.action.target, 'exercise');
 
-  const autoEvening = buildProactiveBannerState({ state: 'auto', now: tuesdayEvening, workoutLogged: false });
+  const profile = { timeZone: '', workoutDays: { 2: 'Strength' }, workoutReminderHour: 16,
+    mealWindows: [], guidance: '' };
+  assert.equal(buildProactiveBannerState({ now: tuesdayEvening }).mode, 'info');
+  const autoEvening = buildProactiveBannerState({ state: 'auto', now: tuesdayEvening, profile, workoutLogged: false });
   assert.equal(autoEvening.mode, 'action');
   assert.equal(autoEvening.tone, 'caution');
 
-  const autoLogged = buildProactiveBannerState({ state: 'auto', now: tuesdayEvening, workoutLogged: true });
+  const autoLogged = buildProactiveBannerState({ state: 'auto', now: tuesdayEvening, profile, workoutLogged: true });
   assert.equal(autoLogged.mode, 'info');
   assert.equal(autoLogged.tone, 'good');
 
-  const sundayRest = buildProactiveBannerState({ state: 'auto', now: sundayMidday });
+  const sundayRest = buildProactiveBannerState({ state: 'rest', now: sundayMidday });
   assert.equal(sundayRest.mode, 'info');
   assert.equal(sundayRest.state, 'rest');
   assert.equal(sundayRest.tone, 'good');
