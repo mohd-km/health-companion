@@ -4,6 +4,15 @@ import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { createProvider } from './chat-provider.mjs';
+import { buildProactiveBannerState } from './proactive-banner.js';
+import {
+  buildActivityDemoPayloads,
+  createActivityCache,
+  normalizeWearableActivityPayload,
+} from './adapters/wearable-activity-adapter.js';
+import { createPushService } from './push-scaffold.mjs';
+
+const REASONING_MODES = new Set(['auto', 'fast', 'think']);
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const MIME = {
@@ -68,13 +77,21 @@ function lineage(messages, target) {
   return context;
 }
 
-export function createServer({ provider = createProvider() } = {}) {
+export function createServer({
+  provider = createProvider(),
+  pushService = createPushService(),
+  activityCache = createActivityCache(),
+} = {}) {
   const sessions = new Map();
 
-  async function chat(req, res) {
+  function isLocalOrigin(req) {
     const host = req.headers.host;
-    if (!/^(localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i.test(host || '') ||
-        (req.headers.origin && req.headers.origin !== 'http://' + host)) {
+    return /^(localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i.test(host || '') &&
+      (!req.headers.origin || req.headers.origin === 'http://' + host);
+  }
+
+  async function chat(req, res) {
+    if (!isLocalOrigin(req)) {
       return json(res, 403, { error: 'Open Health Companion on its local address.' });
     }
     if (req.method !== 'GET' && req.method !== 'POST') {
@@ -84,6 +101,7 @@ export function createServer({ provider = createProvider() } = {}) {
 
     let body;
     let attachments = [];
+    let reasoningMode = 'auto';
     if (req.method === 'POST') {
       if (req.headers['content-type']?.split(';')[0] !== 'application/json') {
         return json(res, 415, { error: 'Send a JSON request.' });
@@ -92,7 +110,13 @@ export function createServer({ provider = createProvider() } = {}) {
       if (!body || typeof body !== 'object') {
         return json(res, 400, { error: 'Enter a question of up to 2,000 characters.' });
       }
-      if (body.action !== 'clear') {
+      if (body.reasoningMode != null) {
+        if (typeof body.reasoningMode !== 'string' || !REASONING_MODES.has(body.reasoningMode)) {
+          return json(res, 400, { error: 'Choose auto, fast, or think mode.' });
+        }
+        reasoningMode = body.reasoningMode;
+      }
+      if (body.action !== 'clear' && body.action !== 'stop') {
         const validMessage = typeof body.message === 'string' && body.message.trim() && body.message.length <= 2000;
         if (!validMessage) {
           return json(res, 400, { error: 'Enter a question of up to 2,000 characters.' });
@@ -131,8 +155,14 @@ export function createServer({ provider = createProvider() } = {}) {
     if (req.method === 'GET') return history();
     if (body.action === 'clear') {
       session.version += 1;
+      session.pending = false;
       session.messages = [];
       return history();
+    }
+    if (body.action === 'stop') {
+      session.version += 1;
+      session.pending = false;
+      return json(res, 200, { stopped: true, messages: session.messages, mode: provider.mode });
     }
     if (session.pending) return json(res, 409, { error: 'Wait for the current reply.' });
 
@@ -150,7 +180,7 @@ export function createServer({ provider = createProvider() } = {}) {
       const version = session.version;
       session.pending = true;
       try {
-        const answer = (await provider.answer(input))?.trim();
+        const answer = (await provider.answer(input, { reasoningMode }))?.trim();
         if (!answer) throw new Error('Empty answer');
         if (version === session.version) {
           existing.text = trimmed;
@@ -189,7 +219,7 @@ export function createServer({ provider = createProvider() } = {}) {
     const version = session.version;
     session.pending = true;
     try {
-      const answer = (await provider.answer(input))?.trim();
+      const answer = (await provider.answer(input, { reasoningMode }))?.trim();
       if (!answer) throw new Error('Empty answer');
       if (version === session.version) {
         session.messages.push(user, {
@@ -205,10 +235,100 @@ export function createServer({ provider = createProvider() } = {}) {
     }
   }
 
+  async function proactiveBanner(req, res, urlObj) {
+    if (req.method !== 'GET') {
+      res.setHeader('Allow', 'GET');
+      return json(res, 405, { error: 'Use GET.' });
+    }
+    const state = urlObj.searchParams.get('state') || 'auto';
+    const workoutLogged = urlObj.searchParams.get('logged') === '1';
+    const providerKey = urlObj.searchParams.get('provider') || 'health-connect';
+    const cachedActivity = await activityCache.getOrFetch(`demo:${providerKey}`, () => {
+      const fixtures = buildActivityDemoPayloads();
+      return normalizeWearableActivityPayload(fixtures[providerKey] ?? fixtures['health-connect']);
+    });
+    return json(res, 200, buildProactiveBannerState({
+      state,
+      workoutLogged,
+      activity: cachedActivity.data,
+    }));
+  }
+
+  async function wearableActivity(req, res, urlObj) {
+    if (req.method !== 'GET') {
+      res.setHeader('Allow', 'GET');
+      return json(res, 405, { error: 'Use GET.' });
+    }
+    const providerKey = urlObj.searchParams.get('provider') || 'health-connect';
+    const force = urlObj.searchParams.get('fresh') === '1';
+    const result = await activityCache.getOrFetch(
+      `demo:${providerKey}`,
+      () => {
+        const fixtures = buildActivityDemoPayloads();
+        return normalizeWearableActivityPayload(fixtures[providerKey] ?? null);
+      },
+      { force }
+    );
+    return json(res, 200, {
+      provider: providerKey,
+      cached: result.cached,
+      cachedAt: new Date(result.cachedAt).toISOString(),
+      expiresAt: new Date(result.expiresAt).toISOString(),
+      ttlMs: activityCache.ttlMs,
+      record: result.data,
+    });
+  }
+
+  async function pushEndpoint(req, res) {
+    if (!isLocalOrigin(req)) {
+      return json(res, 403, { error: 'Open Health Companion on its local address.' });
+    }
+    if (req.method === 'GET') {
+      return json(res, 200, pushService.getStatus());
+    }
+    if (req.method !== 'POST') {
+      res.setHeader('Allow', 'GET, POST');
+      return json(res, 405, { error: 'Use GET or POST.' });
+    }
+    if (req.headers['content-type']?.split(';')[0] !== 'application/json') {
+      return json(res, 415, { error: 'Send a JSON request.' });
+    }
+    const body = await readJson(req);
+    if (!body || typeof body !== 'object') {
+      return json(res, 400, { error: 'Send a JSON push action.' });
+    }
+    if (body.action === 'subscribe') {
+      const out = pushService.subscribe(body.subscription);
+      return json(res, out.status, out);
+    }
+    if (body.action === 'unsubscribe') {
+      const out = pushService.unsubscribe(body.endpoint);
+      return json(res, out.status, out);
+    }
+    if (body.action === 'demo-notify') {
+      const out = pushService.demoNotify(body);
+      return json(res, out.status, out);
+    }
+    return json(res, 400, { error: 'Use action: subscribe, unsubscribe, or demo-notify.' });
+  }
+
   return http.createServer((req, res) => {
-    const pathname = (req.url || '/').split('?')[0];
+    const urlObj = new URL(req.url || '/', 'http://127.0.0.1');
+    const pathname = urlObj.pathname;
     if (pathname === '/api/chat') {
       chat(req, res).catch(() => json(res, 500, { error: 'Chat could not handle the request.' }));
+      return;
+    }
+    if (pathname === '/api/proactive-banner') {
+      proactiveBanner(req, res, urlObj).catch(() => json(res, 500, { error: 'Proactive banner unavailable.' }));
+      return;
+    }
+    if (pathname === '/api/wearables/activity') {
+      wearableActivity(req, res, urlObj).catch(() => json(res, 500, { error: 'Wearable activity unavailable.' }));
+      return;
+    }
+    if (pathname === '/api/push') {
+      pushEndpoint(req, res).catch(() => json(res, 500, { error: 'Push endpoint unavailable.' }));
       return;
     }
     const relative = pathname === '/' ? 'index.html' : pathname.slice(1);

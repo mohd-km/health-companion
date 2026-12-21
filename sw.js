@@ -1,4 +1,4 @@
-const cacheName = 'health-companion-v6';
+const cacheName = 'health-companion-v7';
 const publicAssets = [
   '/manifest.webmanifest?v=19',
   '/icon.svg?v=19',
@@ -52,4 +52,34 @@ self.addEventListener('fetch', event => {
       return res;
     })
   );
+});
+
+self.addEventListener('push', event => {
+  let payload;
+  try { payload = event.data?.json(); } catch {}
+  const title = typeof payload?.title === 'string' && payload.title.trim() ? payload.title.trim() : 'Health Companion';
+  const body = typeof payload?.body === 'string' && payload.body.trim() ? payload.body.trim() : 'You have a health reminder.';
+  const targetPath = payload?.url === '/#exercise' || payload?.url === '/#diet' ? payload.url : '/';
+  const tag = typeof payload?.tag === 'string' && payload.tag.trim() ? payload.tag.trim() : 'health-reminder';
+  event.waitUntil(self.registration.showNotification(title, {
+    body,
+    icon: '/assets/icon-180.png?v=19',
+    tag,
+    renotify: tag === 'health-activity',
+    data: { path: targetPath },
+  }));
+});
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const rawPath = event.notification.data?.path;
+  const path = rawPath === '/#exercise' || rawPath === '/#diet' ? rawPath : '/';
+  const target = new URL(path, self.location.origin).href;
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const existing = windows.find(client => new URL(client.url).origin === self.location.origin);
+    if (!existing) return self.clients.openWindow(target);
+    const windowClient = existing.url === target ? existing : await existing.navigate(target);
+    return (windowClient ?? existing).focus();
+  })());
 });
