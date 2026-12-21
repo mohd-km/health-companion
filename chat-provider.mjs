@@ -51,17 +51,23 @@ async function post(fetcher, url, headers, body) {
   return response.json();
 }
 
+function modeDirective(reasoningMode) {
+  if (reasoningMode === 'fast') return '\n\nResponse mode: Fast (cloud-only). Keep the reply brief and direct in one short paragraph.';
+  if (reasoningMode === 'think') return '\n\nResponse mode: Think (cloud-only). Reason carefully step by step before giving a clear structured recommendation.';
+  return '';
+}
+
 export function createProvider(env = process.env, fetcher = fetch) {
   if (env.HEALTH_AGENT_CMD?.trim()) {
-    return { mode: 'agent', answer: input => agentReply(env.HEALTH_AGENT_CMD, [], { env, shell: true }, agentPrompt(input)) };
+    return { mode: 'agent', answer: (input, opts) => agentReply(env.HEALTH_AGENT_CMD, [], { env, shell: true }, agentPrompt(input, opts?.reasoningMode)) };
   }
 
   if (env.GEMINI_API_KEY?.trim()) {
     const model = encodeURIComponent(env.GEMINI_MODEL || 'gemini-2.5-flash');
-    return { mode: 'gemini', async answer(input) {
+    return { mode: 'gemini', async answer(input, opts) {
       const data = await post(fetcher, 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent',
         { 'x-goog-api-key': env.GEMINI_API_KEY }, {
-          systemInstruction: { parts: [{ text: instructions }] },
+          systemInstruction: { parts: [{ text: instructions + modeDirective(opts?.reasoningMode) }] },
           contents: input.map(({ role, content }) => ({
             role: role === 'assistant' ? 'model' : 'user', parts: [{ text: content }]
           }))
@@ -71,10 +77,10 @@ export function createProvider(env = process.env, fetcher = fetch) {
   }
 
   if (env.OPENAI_API_KEY?.trim()) {
-    return { mode: 'openai', async answer(input) {
+    return { mode: 'openai', async answer(input, opts) {
       const data = await post(fetcher, 'https://api.openai.com/v1/responses', {
         Authorization: 'Bearer ' + env.OPENAI_API_KEY
-      }, { model: env.OPENAI_MODEL || 'gpt-4.1-mini', instructions, input, store: false, max_output_tokens: 400 });
+      }, { model: env.OPENAI_MODEL || 'gpt-4.1-mini', instructions: instructions + modeDirective(opts?.reasoningMode), input, store: false, max_output_tokens: opts?.reasoningMode === 'think' ? 650 : 400 });
       return data.output?.flatMap(item => item.type === 'message' ? item.content : [])
         .filter(part => part.type === 'output_text').map(part => part.text).join('\n\n');
     } };
@@ -83,13 +89,18 @@ export function createProvider(env = process.env, fetcher = fetch) {
   if (env.HEALTH_AGENT_AUTO !== '0') {
     for (const [command, args] of automaticAgents) {
       const file = executable(command, env);
-      if (file) return { mode: 'agent', answer: input => agentReply(file, args, { env }, agentPrompt(input)) };
+      if (file) return { mode: 'agent', answer: (input, opts) => agentReply(file, args, { env }, agentPrompt(input, opts?.reasoningMode)) };
     }
   }
 
-  return { mode: 'demo', answer: () => 'The Input Engine is in demo mode. Set GEMINI_API_KEY or OPENAI_API_KEY in .env to use an API, or set HEALTH_AGENT_CMD to a signed-in CLI agent. Restart Health Companion after changing the setup.\n\nYou can try History, Reply, Edit, plain-text attachments, and two-tap Clear here. The Exercise and Diet tabs contain the full guides.' };
+  return { mode: 'demo', answer: (_input, opts) => {
+    const modeLabel = opts?.reasoningMode && opts.reasoningMode !== 'auto'
+      ? ` (Option A mode: ${opts.reasoningMode}, cloud-only)`
+      : '';
+    return `The Input Engine is in demo mode${modeLabel}. Set GEMINI_API_KEY or OPENAI_API_KEY in .env to use an API, or set HEALTH_AGENT_CMD to a signed-in CLI agent. Restart Health Companion after changing the setup.\n\nYou can try History, Reply, Edit, plain-text attachments, Stop, Auto/Fast/Think modes, and two-tap Clear here. The Exercise and Diet tabs contain the full guides.`;
+  } };
 }
 
-function agentPrompt(input) {
-  return instructions + '\n\nConversation (JSON):\n' + JSON.stringify(input);
+function agentPrompt(input, reasoningMode) {
+  return instructions + modeDirective(reasoningMode) + '\n\nConversation (JSON):\n' + JSON.stringify(input);
 }

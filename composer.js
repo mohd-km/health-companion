@@ -3,6 +3,7 @@ const icons = {
   confirm: '<path d="m5 12 4 4L19 6"/>',
   close: '<path d="m6 6 12 12M18 6 6 18"/>',
   send: '<path d="M12 19V5m-6 6 6-6 6 6"/>',
+  stop: '<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" stroke="none"/>',
   reply: '<path d="m10 5-6 6 6 6M4 11h10a5 5 0 0 1 5 5v2"/>',
   edit: '<path d="M4 20h4L19 9l-4-4L4 16v4zm9-13 4 4"/>',
   retry: '<path d="M4 12a8 8 0 1 0 2.3-5.7M4 4v5h5"/>',
@@ -17,16 +18,18 @@ const icon = name => `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" st
 
 export const MAX_ATTACHMENTS = 3;
 export const MAX_ATTACHMENT_BYTES = 20_000;
+export const REASONING_MODES = Object.freeze(['auto', 'fast', 'think']);
 const ATTACH_TYPES = /\.(txt|md|csv|json)$/i;
 const deliveryLabels = { sending: 'Sending', sent: 'Sent', answered: 'Answered', failed: 'Not delivered' };
 
-async function request(payload) {
+async function request(payload, _prototypeMode, { signal } = {}) {
   let response;
   try {
     response = await fetch('/api/chat', payload ? {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
-    } : { cache: 'no-store' });
-  } catch {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), signal
+    } : { cache: 'no-store', signal });
+  } catch (err) {
+    if (err?.name === 'AbortError') throw err;
     throw new Error('Chat is offline. Reconnect and try again.');
   }
   const result = await response.json().catch(() => null);
@@ -50,11 +53,19 @@ export function deliveryState(message, entries) {
 export function mountInputEngine(root, { transport = request, prototype = false } = {}) {
   root.innerHTML = `
     <div class="hc-chat-dock">
-      ${prototype ? `<label class="hc-chat-mode">Prototype provider
-        <select aria-label="Prototype provider">
-          <option value="api">API key</option><option value="agent">CLI agent</option>
-        </select>
-      </label>` : ''}
+      <div class="hc-chat-topbar">
+        <div class="hc-chat-option-a" role="group" aria-label="Cloud response mode">
+          <span class="hc-chat-cloud-tag">Cloud</span>
+          <button type="button" class="hc-mode-pill" data-reasoning-mode="auto" aria-pressed="true">Auto</button>
+          <button type="button" class="hc-mode-pill" data-reasoning-mode="fast" aria-pressed="false">Fast</button>
+          <button type="button" class="hc-mode-pill" data-reasoning-mode="think" aria-pressed="false">Think</button>
+        </div>
+        ${prototype ? `<label class="hc-chat-mode"><span>Provider</span>
+          <select aria-label="Prototype provider">
+            <option value="api">API key</option><option value="agent">CLI agent</option>
+          </select>
+        </label>` : ''}
+      </div>
       <div class="hc-chat-slot">
         <form class="hc-chat-form">
           <div class="hc-chat-quote" hidden>
@@ -67,6 +78,7 @@ export function mountInputEngine(root, { transport = request, prototype = false 
             <input type="file" class="hc-chat-file" accept=".txt,.md,.csv,.json,text/plain,text/markdown,text/csv,application/json" multiple hidden>
             <input name="message" aria-label="Ask questions about health" placeholder="Ask questions about health"
               required maxlength="2000" autocomplete="off">
+            <button type="button" class="hc-icon hc-chat-stop" aria-label="Stop" title="Stop generation" hidden>${icon('stop')}</button>
             <button type="submit" class="hc-icon hc-chat-send" aria-label="Send">${icon('send')}</button>
           </div>
         </form>
@@ -86,6 +98,7 @@ export function mountInputEngine(root, { transport = request, prototype = false 
     </dialog>`;
 
   const find = selector => root.querySelector(selector);
+  const dockWrap = find('.hc-chat-dock');
   const dock = find('.hc-chat-slot');
   const dialog = find('dialog');
   const dialogSlot = find('.hc-chat-dialog-slot');
@@ -99,8 +112,12 @@ export function mountInputEngine(root, { transport = request, prototype = false 
   const quote = find('.hc-chat-quote');
   const clear = find('.hc-chat-clear');
   const send = find('.hc-chat-send');
+  const stopBtn = find('.hc-chat-stop');
   const attach = find('.hc-chat-attach');
   const mode = find('select');
+  const reasoningButtons = Array.from(root.querySelectorAll('[data-reasoning-mode]'));
+  let reasoningMode = 'auto';
+  let activeController = null;
   let replyTo = null;
   let editing = null;
   let clearing = false;
@@ -108,6 +125,27 @@ export function mountInputEngine(root, { transport = request, prototype = false 
   let entries = [];
   let failed = [];
   let files = [];
+
+  function syncDockHeight() {
+    if (!dockWrap) return;
+    const h = Math.ceil(dockWrap.getBoundingClientRect().height);
+    if (h > 0) document.documentElement.style.setProperty('--hc-dock-height', `${h}px`);
+  }
+  if (typeof ResizeObserver === 'function' && dockWrap) {
+    new ResizeObserver(syncDockHeight).observe(dockWrap);
+  }
+  requestAnimationFrame(syncDockHeight);
+
+  for (const btn of reasoningButtons) {
+    btn.addEventListener('click', () => {
+      const next = btn.dataset.reasoningMode;
+      if (!REASONING_MODES.includes(next)) return;
+      reasoningMode = next;
+      for (const b of reasoningButtons) {
+        b.setAttribute('aria-pressed', String(b.dataset.reasoningMode === reasoningMode));
+      }
+    });
+  }
 
   function setQuote(text) {
     quote.hidden = !text;
@@ -268,8 +306,25 @@ export function mountInputEngine(root, { transport = request, prototype = false 
   function setBusy(value) {
     busy = value;
     clear.disabled = send.disabled = value;
+    send.hidden = value;
+    stopBtn.hidden = !value;
     renderFiles();
   }
+
+  function stopGeneration() {
+    if (!busy || !activeController) return;
+    activeController.abort();
+    activeController = null;
+    if (!prototype) {
+      fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'stop' })
+      }).catch(() => {});
+    }
+  }
+
+  stopBtn.addEventListener('click', stopGeneration);
 
   async function update(payload, progress = '', pending = null) {
     if (busy) return false;
@@ -281,8 +336,13 @@ export function mountInputEngine(root, { transport = request, prototype = false 
       failed.push(pending);
       render();
     }
+    const controller = new AbortController();
+    activeController = controller;
     try {
-      const result = await transport(payload, mode?.value);
+      const requestPayload = payload && payload.action !== 'clear'
+        ? { ...payload, reasoningMode }
+        : payload;
+      const result = await transport(requestPayload, mode?.value, { signal: controller.signal });
       entries = result.messages;
       if (pending) failed = failed.filter(item => item.id !== pending.id);
       if (payload?.action === 'clear') failed = [];
@@ -292,11 +352,18 @@ export function mountInputEngine(root, { transport = request, prototype = false 
       status.textContent = payload?.action === 'clear' ? 'History cleared.' : '';
       return true;
     } catch (error) {
+      if (error?.name === 'AbortError') {
+        if (pending) failed = failed.filter(item => item.id !== pending.id);
+        render();
+        status.textContent = 'Generation stopped.';
+        return false;
+      }
       if (pending) pending.delivery = 'failed';
       render();
       status.textContent = error.message + (pending ? ' Tap Retry to send it again.' : '');
       return false;
     } finally {
+      if (activeController === controller) activeController = null;
       setBusy(false);
     }
   }
