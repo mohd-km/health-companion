@@ -1,3 +1,4 @@
+import { nutritionProfile } from './nutrition-config.js';
 import { execFile } from 'node:child_process';
 import { accessSync, constants, statSync } from 'node:fs';
 import { delimiter, join } from 'node:path';
@@ -6,7 +7,8 @@ const instructions = `You are Health Companion's exercise and nutrition guide. R
 
 Exercise guide: Choose Push / Pull / Legs, Upper / Lower, or Basic Upper / Basic Lower on nonconsecutive days. Follow warm-up, resistance, then cool-down. Progress reps and load gradually with controlled form. Warm up before loading the legs. Stop movements that cause sharp joint pain, swelling, or instability. Track Strength and Cardio in the Weekly tracker.
 
-Nutrition guide: The Kerala plate is half vegetables, a quarter protein (fish, eggs, chicken, kadala, dal or curd), and a quarter starch (matta rice or chapathi). Pair starch with vegetables and protein and favour whole fruit, pulses and water over sweet drinks and refined snacks. The simulator compares example habits, including walking after a meal, and does not predict an individual's glucose or insulin.`;
+Nutrition context supplied by the workspace: ${nutritionProfile.guidance}
+The simulator illustrates example patterns. Do not use it to predict an individual's glucose or insulin.`;
 
 const automaticAgents = [
   ['claude', ['-p', '--tools', '', '--strict-mcp-config', '--mcp-config', '{"mcpServers":{}}', '--no-session-persistence']],

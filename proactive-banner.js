@@ -1,3 +1,5 @@
+import { mealWindowAt, nutritionProfile, profileTime } from './nutrition-config.js';
+
 // Proactive Health Banner replacing static "What to Do".
 // Supports two primary modes ('info' and 'action') plus a compact demo state switcher
 // so users can preview live states locally or in the static showcase without a backend.
@@ -5,26 +7,6 @@
 const BANNER_STORAGE_KEY = 'hc-proactive-banner-demo-v1';
 
 export const PROACTIVE_STATES = Object.freeze(['auto', 'info', 'action', 'rest']);
-
-function plannedLabelForDay(date) {
-  const day = date.getDay();
-  if (day === 0) return null;
-  if (day === 1 || day === 4) return 'Pull day';
-  if (day === 2 || day === 5) return 'Push day';
-  return 'Leg day';
-}
-
-function mealWindowSummary(date) {
-  const mins = date.getHours() * 60 + date.getMinutes();
-  if (mins < 8 * 60) return { label: 'Pre-breakfast', advice: 'Hydrate first and warm up before training.' };
-  if (mins < 10 * 60 + 30) return { label: 'Breakfast window', advice: 'Pair protein with fibre and complex carbs.' };
-  if (mins < 13 * 60) return { label: 'Mid-morning', advice: 'Sip water and keep snacks light until lunch.' };
-  if (mins < 15 * 60) return { label: 'Lunch window', advice: 'Half vegetables, a quarter protein, a quarter starch.' };
-  if (mins < 17 * 60) return { label: 'Post-lunch window', advice: 'A 10-minute walk after lunch steadies energy.' };
-  if (mins < 19 * 60) return { label: 'Afternoon window', advice: 'Hydrate and prep for an early balanced dinner.' };
-  if (mins < 21 * 60) return { label: 'Dinner window', advice: 'Finish dinner 2 to 3 hours before sleep.' };
-  return { label: 'Overnight fast', advice: 'Water if thirsty and skip late snacks until breakfast.' };
-}
 
 /**
  * Compute a normalized Proactive Health Banner state.
@@ -35,14 +17,21 @@ export function buildProactiveBannerState({
   now = new Date(),
   workoutLogged = false,
   activity = null,
+  profile = nutritionProfile,
 } = {}) {
   const normalizedState = PROACTIVE_STATES.includes(state) ? state : 'auto';
-  const planned = plannedLabelForDay(now);
-  const meal = mealWindowSummary(now);
+  const parts = profileTime(profile, now);
+  const day = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+    .indexOf(parts.find(part => part.type === 'weekday').value);
+  const hour = Number(parts.find(part => part.type === 'hour').value);
+  const planned = profile.workoutDays[day];
+  const window = mealWindowAt(profile, now);
+  const meal = window ? { label: window.label, advice: window.note || '' }
+    : { label: 'Nutrition notes', advice: profile.guidance };
   const stepsText = activity?.steps != null ? `${activity.steps.toLocaleString('en')} steps` : 'activity syncing';
   const updatedAt = now.toISOString();
 
-  if (normalizedState === 'rest' || (normalizedState === 'auto' && !planned)) {
+  if (normalizedState === 'rest') {
     return {
       mode: 'info',
       state: 'rest',
@@ -62,7 +51,7 @@ export function buildProactiveBannerState({
       tone: 'caution',
       kicker: 'Proactive check-in · Action',
       title: `${planned || 'Strength session'} pending today`,
-      detail: `Log your workout or start a 20-minute session now. ${meal.label}: ${meal.advice}`,
+      detail: `Log a workout when you are ready. ${meal.label}: ${meal.advice}`,
       action: { label: 'Start workout', type: 'tab', target: 'exercise' },
       secondaryAction: { label: 'Open Diet', type: 'tab', target: 'diet' },
       updatedAt,
@@ -83,15 +72,14 @@ export function buildProactiveBannerState({
   }
 
   // Auto mode: switches between 'action' and 'info' based on time of day & workout check-in.
-  const hour = now.getHours();
-  if (!workoutLogged && hour >= 16) {
+  if (planned && !workoutLogged && Number.isInteger(profile.workoutReminderHour) && hour >= profile.workoutReminderHour) {
     return {
       mode: 'action',
       state: 'auto',
       tone: 'caution',
       kicker: 'Proactive check-in · Action',
       title: `${planned} still open today`,
-      detail: `A focused 20-minute session keeps your weekly streak alive. ${meal.label}: ${meal.advice}`,
+      detail: `Open Exercise to record your session. ${meal.label}: ${meal.advice}`,
       action: { label: 'Start workout', type: 'tab', target: 'exercise' },
       secondaryAction: { label: 'Diet guide', type: 'guide', target: 'diet' },
       updatedAt,
@@ -104,8 +92,8 @@ export function buildProactiveBannerState({
     tone: workoutLogged ? 'good' : 'info',
     kicker: workoutLogged ? 'Proactive check-in · Done' : 'Proactive check-in · Info',
     title: workoutLogged
-      ? `${planned} logged · ${meal.label}`
-      : `Today: ${planned} · ${meal.label}`,
+      ? `${planned || 'Workout'} logged · ${meal.label}`
+      : `Today: ${planned ? planned + ' · ' : ''}${meal.label}`,
     detail: `${meal.advice} Wearable summary: ${stepsText}.`,
     action: { label: workoutLogged ? 'Diet guide' : 'Start workout', type: workoutLogged ? 'guide' : 'tab', target: workoutLogged ? 'diet' : 'exercise' },
     updatedAt,

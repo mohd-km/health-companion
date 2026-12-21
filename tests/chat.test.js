@@ -107,7 +107,7 @@ test('API providers forward only supplied turns and parse their text responses',
     assert.match(url, /generativelanguage\.googleapis\.com/);
     assert.equal(options.headers['x-goog-api-key'], 'test-key');
     const body = JSON.parse(options.body);
-    assert.match(body.systemInstruction.parts[0].text, /Kerala plate/);
+    assert.match(body.systemInstruction.parts[0].text, /Nutrition context supplied by the workspace/);
     assert.deepEqual(body.contents, [{ role: 'user', parts: [{ text: 'A warm-up' }] }]);
     return Response.json({ candidates: [{ content: { parts: [{ text: 'Warm up.' }] } }] });
   });
@@ -210,4 +210,14 @@ test('transient provider failure allows retry and composer helpers classify deli
   assert.equal(deliveryState({ role: 'user', id: 'u1' }, [
     { role: 'user', id: 'u1' }, { role: 'assistant', id: 'a1', replyTo: 'u1' }
   ]), 'answered');
+});
+
+test('nutrition schedule starts empty and follows the configured time zone and window', async () => {
+  const { nutritionProfile, mealWindowAt } = await import('../nutrition-config.js');
+  const midday = new Date('2026-03-01T12:30:00Z');
+  assert.equal(mealWindowAt(nutritionProfile, midday), undefined);
+  const window = { start: '13:00', end: '14:00', label: 'Lunch' };
+  const profile = { timeZone: 'Europe/Berlin', mealWindows: [window] };
+  assert.equal(mealWindowAt(profile, midday), window);
+  assert.equal(mealWindowAt({ ...profile, timeZone: 'UTC' }, midday), undefined);
 });

@@ -76,3 +76,5 @@ Health Companion is built as a standalone PWA that also composes cleanly with si
 ## License
 
 MIT
+
+Edit `nutrition-config.js` to set local nutrition notes, optional meal windows, and proactive workout days and reminder hours. A fresh install has no fixed meal times or personal targets. The simulator uses illustrative scenarios.
