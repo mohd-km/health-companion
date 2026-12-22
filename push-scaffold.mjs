@@ -1,3 +1,5 @@
+import { withoutStepCounts } from './health-guidance.js';
+
 // Optional VAPID Web Push scaffold for Health Companion.
 // Cleanly optional when VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY are unset (demo mode).
 // Zero external dependencies.
@@ -73,8 +75,8 @@ export function createPushService(env = process.env) {
     demoNotify({ title, body, url } = {}) {
       const safeUrl = url === '/#diet' || url === '/#exercise' ? url : '/';
       const payload = {
-        title: typeof title === 'string' && title.trim() ? title.trim().slice(0, 80) : 'Health Companion',
-        body: typeof body === 'string' && body.trim() ? body.trim().slice(0, 200) : 'Time for a quick check-in or post-meal walk.',
+        title: typeof title === 'string' && title.trim() ? withoutStepCounts(title.trim()).slice(0, 80) : 'Health Companion',
+        body: typeof body === 'string' && body.trim() ? withoutStepCounts(body.trim()).slice(0, 200) : 'Time for a quick check-in or post-meal walk.',
         url: safeUrl,
         tag: safeUrl === '/#exercise' ? 'health-activity' : 'health-reminder',
       };

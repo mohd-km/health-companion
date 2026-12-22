@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <title>Health Companion | Mohammed KM</title>
+  <meta name="description" content="Open-source mobile-first exercise, wearable sleep and activity, proactive daily check-in, and nutrition PWA with user-configured schedules, optional Web Push, and the shared Input Engine." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caudex:wght@400;700&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/mkm-topbar.css" />
+  <link rel="stylesheet" href="/mkm-typography.css" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="mkm-topbar">
+    <div class="mkm-topbar-inner">
+      <div class="mkm-brand">
+        <span class="mkm-brand-mark" aria-hidden="true">
+          <img src="/icon.svg" alt="" width="24" height="24" />
+        </span>
+        <span class="mkm-brand-name">Health Companion</span>
+      </div>
+      <a class="mkm-topbar-projects" href="https://www.mohammed-km.in/projects" aria-label="View all projects">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="4.5" height="4.5" rx="1"/><rect x="9.5" y="2" width="4.5" height="4.5" rx="1"/><rect x="2" y="9.5" width="4.5" height="4.5" rx="1"/><rect x="9.5" y="9.5" width="4.5" height="4.5" rx="1"/></svg>
+        <span>Projects</span>
+      </a>
+    </div>
+    <nav class="mkm-secnav" aria-label="Page sections">
+      <div class="mkm-secnav-inner">
+        <div class="mkm-secnav-track" id="mkm-secnav-track">
+          <span class="mkm-secnav-slider" id="mkm-secnav-slider" aria-hidden="true"></span>
+          <a class="mkm-secnav-link is-active" href="#prototype">Interactive Prototype</a>
+          <a class="mkm-secnav-link" href="#how-it-works">How It Works</a>
+          <a class="mkm-secnav-link" href="#open-source">Open-Source Repository</a>
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="container">
+        <div class="eyebrow">OPEN-SOURCE EDITION &middot; EXERCISE, HABIT TRACKING &amp; NUTRITION PWA</div>
+        <h1 class="hero-title">Health Companion</h1>
+        <p class="hero-thesis">
+            I built this app for myself and my parents so we could track workouts, daily habits, and nutrition in one simple place without noisy fitness-app clutter.
+          </p>
+        <p class="hero-note">
+          <strong>What this open-source edition covers:</strong> This standalone MIT-licensed edition removes personal sign-in, cloud sync, private medical records, and family reminders, using user-configured workout and meal schedules so anyone can run it locally.
+        </p>
+        <div class="hero-actions">
+          <a href="#prototype" class="btn btn-primary">Try the live interactive prototype</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="prototype" class="section section-bordered">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="section-kicker">INTERACTIVE PROTOTYPE</div>
+            <h2 class="section-title">Explore the full app right inside this frame</h2>
+          </div>
+          <p class="section-desc">
+            Open What to Do for current Exercise and Diet guidance. Pick Rest to preview a Medical follow-up, or explore wearable activity, sleep, and the shared Input Engine.
+          </p>
+        </div>
+
+        <div class="device-stage">
+          <div class="device-frame" aria-label="Health Companion interactive mobile prototype">
+            <div class="device-chrome">
+              <div class="window-dots" aria-hidden="true">
+                <span class="dot dot-red"></span>
+                <span class="dot dot-amber"></span>
+                <span class="dot dot-green"></span>
+              </div>
+              <div class="window-address">health-companion.local</div>
+              <span>PWA</span>
+            </div>
+            <div class="device-screen">
+              <iframe src="/app/index.html" title="Health Companion interactive prototype" loading="eager"></iframe>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="how-it-works" class="section section-bordered">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="section-kicker">HOW IT WORKS</div>
+            <h2 class="section-title">Designed for zero friction in the gym and kitchen</h2>
+          </div>
+          <p class="section-desc">
+            Built with plain HTML, CSS, and vanilla ES modules so it opens instantly on any phone with no framework overhead or backend required.
+          </p>
+        </div>
+        <div class="beats">
+          <div class="beat-card">
+            <span class="beat-num">1</span>
+            <h3>Proactive Health Banner &amp; Weekly tracker</h3>
+            <p>Replaces static check-in text with a live info/action banner backed by <code>/api/proactive-banner</code> and a built-in demo state switcher, paired with user-configured weekly Strength and Cardio schedules and a 6-week Health stats dashboard.</p>
+          </div>
+          <div class="beat-card">
+            <span class="beat-num">2</span>
+            <h3>Wearable Activity, Vitals &amp; Sleep adapters</h3>
+            <p>Zero-dependency adapters normalize Health Connect, Google Health API, and Apple HealthKit data for steps, active minutes, workouts, resting heart rate, and a 0 to 100 Sleep Score.</p>
+          </div>
+          <div class="beat-card">
+            <span class="beat-num">3</span>
+            <h3>Metabolic diet guide &amp; modal guidelines</h3>
+            <p>A user-configured local eating window advisor, a 6-scenario blood sugar and insulin simulator, illustrated What to eat / What to avoid cards, and scrollable guideline modals.</p>
+          </div>
+          <div class="beat-card">
+            <span class="beat-num">4</span>
+            <h3>Shared Input Engine &amp; optional Web Push</h3>
+            <p>Auto, Fast, and Think response modes with a Universal Stop button, quoted replies, edits, and plain-text attachments, plus an optional Web Push scaffold (<code>sw.js</code> + <code>/api/push</code>) that runs cleanly in demo mode when keys are unset.</p>
+          </div>
+        </div>
+
+        <div class="arch-box" aria-label="Unified wearable ingestion and sibling tool interconnections">
+          <div class="arch-head">
+            <span class="section-kicker">WEARABLE ADAPTERS &amp; SIBLING TOOL INTERCONNECTIONS</span>
+            <h3>One normalized schema across wearables and sibling tools</h3>
+            <p>Zero-dependency adapters (<code>adapters/wearable-sleep-adapter.js</code> and <code>adapters/wearable-activity-adapter.js</code> with a 6-hour cache) pair with clean JSON endpoints so Health Companion connects directly to sibling open-source tools.</p>
+          </div>
+          <div class="arch-grid">
+            <div class="arch-card">
+              <span class="arch-tag">Composer</span>
+              <h4><a href="https://github.com/mohd-km/input-engine" target="_blank" rel="noopener noreferrer">input-engine</a></h4>
+              <p>Shares the cloud Input Engine composer contract (Auto, Fast, Think, Universal Stop, quoted threads, attachments) and can back <code>/api/chat</code> directly.</p>
+            </div>
+            <div class="arch-card">
+              <span class="arch-tag">Voice</span>
+              <h4><a href="https://github.com/mohd-km/live-voice-assistant" target="_blank" rel="noopener noreferrer">live-voice-assistant</a></h4>
+              <p>Reads <code>/api/proactive-banner</code> and <code>/api/wearables/activity</code> for hands-free workout and meal-window check-ins without touching the phone.</p>
+            </div>
+            <div class="arch-card">
+              <span class="arch-tag">Alerts</span>
+              <h4><a href="https://github.com/mohd-km/discord-agent" target="_blank" rel="noopener noreferrer">discord-agent</a></h4>
+              <p>Routes daily workout plans, cached wearable activity summaries, and proactive nudges to Discord alongside optional <code>/api/push</code> reminders.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="open-source" class="section section-bordered">
+      <div class="container">
+        <div class="cta-box">
+          <div>
+            <h2>Run the open-source edition on your machine</h2>
+            <p>Standalone MIT-licensed codebase adapted from my private health stack. Zero API keys, zero build step, and works offline out of the box.</p>
+            <div class="clone-row">
+              <code id="clone-cmd">git clone https://github.com/mohd-km/health-companion.git</code>
+              <button type="button" class="copy-btn" id="copy-btn">Copy</button>
+            </div>
+            <div class="footer-links">
+              <span>More from the same personal system:</span>
+              <a href="https://brain.mohammed-km.in">Personal Operating System</a>
+              <a href="https://study.mohammed-km.in">Education Companion</a>
+              <a href="https://hub.mohammed-km.in">Memory Hub</a>
+              <a href="https://desk.mohammed-km.in">Research Desk</a>
+            </div>
+          </div>
+          <a href="https://github.com/mohd-km/health-companion" target="_blank" rel="noopener noreferrer" class="btn btn-primary">View Open-Source Code on GitHub</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    document.getElementById('copy-btn').addEventListener('click', async e => {
+      const btn = e.currentTarget;
+      try {
+        await navigator.clipboard.writeText(document.getElementById('clone-cmd').textContent);
+        btn.textContent = 'Copied';
+        setTimeout(() => { btn.textContent = 'Copy'; }, 1800);
+      } catch {}
+    });
+    (function () {
+      const track = document.getElementById('mkm-secnav-track');
+      const slider = document.getElementById('mkm-secnav-slider');
+      const links = [...document.querySelectorAll('.mkm-secnav-link[href^="#"]')];
+      const targets = links.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+      if (!links.length || !targets.length) return;
+      const moveSlider = el => {
+        if (!track || !slider || !el) return;
+        track.classList.add('has-slider');
+        slider.style.width = el.offsetWidth + 'px';
+        slider.style.transform = 'translateX(' + (el.offsetLeft - 4) + 'px)';
+        slider.style.opacity = '1';
+      };
+      const setActive = id => {
+        let activeEl = null;
+        links.forEach(a => {
+          const on = a.getAttribute('href') === '#' + id;
+          a.classList.toggle('is-active', on);
+          if (on) activeEl = a;
+        });
+        if (activeEl) moveSlider(activeEl);
+      };
+      links.forEach(a => a.addEventListener('click', () => setActive(a.getAttribute('href').slice(1))));
+      requestAnimationFrame(() => moveSlider(links.find(a => a.classList.contains('is-active')) || links[0]));
+      window.addEventListener('resize', () => moveSlider(links.find(a => a.classList.contains('is-active')) || links[0]));
+      if ('IntersectionObserver' in window) {
+        const io = new IntersectionObserver(entries => {
+          const vis = entries.filter(e => e.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+          if (vis) setActive(vis.target.id);
+        }, { rootMargin: '-20% 0px -65% 0px', threshold: [0, 0.25, 0.6] });
+        targets.forEach(t => io.observe(t));
+      }
+      const header = document.querySelector('.mkm-topbar');
+      const frame = document.querySelector('.device-frame');
+      const syncTopbarHeight = () => {
+        if (!header) return;
+        document.documentElement.style.setProperty('--mkm-topbar-h', Math.ceil(header.getBoundingClientRect().height) + 'px');
+      };
+      syncTopbarHeight();
+      if (header && 'ResizeObserver' in window) new ResizeObserver(syncTopbarHeight).observe(header);
+      window.addEventListener('resize', syncTopbarHeight);
+      const keepFrameInView = () => {
+        if (!frame) return;
+        const topbarH = header ? Math.ceil(header.getBoundingClientRect().height) : 112;
+        const rect = frame.getBoundingClientRect();
+        if (rect.top < topbarH + 8 || rect.bottom > window.innerHeight - 8) {
+          const targetY = Math.max(0, window.scrollY + rect.top - topbarH - 12);
+          window.scrollTo({ top: targetY, behavior: 'smooth' });
+        }
+      };
+      window.addEventListener('message', event => {
+        if (event.origin === location.origin && event.data?.type === 'hc-chat-focus') {
+          keepFrameInView();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -81,6 +81,7 @@ export function createServer({
   provider = createProvider(),
   pushService = createPushService(),
   activityCache = createActivityCache(),
+  readMedicalFollowUp = () => null,
 } = {}) {
   const sessions = new Map();
 
@@ -251,6 +252,7 @@ export function createServer({
       state,
       workoutLogged,
       activity: cachedActivity.data,
+      medical: await readMedicalFollowUp(),
     }));
   }
 
