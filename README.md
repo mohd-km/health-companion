@@ -63,7 +63,7 @@ Health Companion is built as a standalone PWA that also composes cleanly with si
 
 - **[Input Engine](https://github.com/mohd-km/input-engine):** Uses the same Option A cloud-only composer contract (`Auto` default + opt-in `Fast` / `Think` modes, Universal Stop button, quoted thread replies, edit, plain-text attachments, and two-tap Clear). Swap `/api/chat` to point at an Input Engine gateway to share one routing backend across apps.
 - **[Live Voice Assistant](https://github.com/mohd-km/live-voice-assistant):** Query `GET /api/proactive-banner` and `GET /api/wearables/activity` as lightweight JSON tools during hands-free workout or meal-prep voice sessions to read out today's split, eating window, steps, and resting heart rate without touching the phone.
-- **Channel routing:** The Personal Operating System uses the app banner and optional PWA push for important one-way nudges. A host can use `routeHealthGuidance` in `health-guidance.js` to send high-importance clinical follow-ups that need a reply to Discord `#health`. The routing result includes sanitized copy, and test fixtures run without credentials or network sends.
+- **Channel routing:** The Digital Brain uses the app banner and optional PWA push for important one-way nudges. A host can use `routeHealthGuidance` in `health-guidance.js` to send high-importance clinical follow-ups that need a reply to Discord `#health`. The routing result includes sanitized copy, and test fixtures run without credentials or network sends.
 
 ## Customizing for yourself
 
