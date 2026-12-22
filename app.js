@@ -1,6 +1,6 @@
 import { mountExercise } from './exercise.js?v=24';
 import { mountInputEngine } from './composer.js?v=3';
-import { mountProactiveBanner } from './proactive-banner.js?v=1';
+import { mountProactiveBanner } from './proactive-banner.js?v=2';
 
 mountInputEngine(document.getElementById('input-engine'));
 
@@ -11,7 +11,7 @@ const diet = document.getElementById('diet');
 
 if ('serviceWorker' in navigator && window.self === window.top) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=26').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=27', { type: 'module' }).catch(() => {});
   });
 }
 

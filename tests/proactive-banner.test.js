@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import test from 'node:test';
 import { buildProactiveBannerState } from '../proactive-banner.js';
+import { routeHealthGuidance } from '../health-guidance.js';
 import { createServer } from '../server.mjs';
 
 test('buildProactiveBannerState supports info, action, rest, and time-aware auto modes', () => {
@@ -12,7 +13,8 @@ test('buildProactiveBannerState supports info, action, rest, and time-aware auto
   const info = buildProactiveBannerState({ state: 'info', now: tuesdayMorning, activity: { steps: 8200 } });
   assert.equal(info.mode, 'info');
   assert.equal(info.tone, 'info');
-  assert.match(info.detail, /8,200 steps/);
+  assert.match(info.detail, /Activity level is moderate/);
+  assert.doesNotMatch(JSON.stringify(info), /8,200|8200/);
 
   const action = buildProactiveBannerState({ state: 'action', now: tuesdayMorning });
   assert.equal(action.mode, 'action');
@@ -37,7 +39,7 @@ test('buildProactiveBannerState supports info, action, rest, and time-aware auto
 });
 
 test('GET /api/proactive-banner returns normalized info and action payloads', async t => {
-  const server = createServer();
+  const server = createServer({ readMedicalFollowUp: () => ({ open: true, detail: 'Review the open follow-up with your clinician.' }) });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => new Promise(resolve => server.close(resolve)));
@@ -49,6 +51,7 @@ test('GET /api/proactive-banner returns normalized info and action payloads', as
   assert.equal(infoBody.mode, 'info');
   assert.ok(infoBody.title.length > 0);
   assert.ok(infoBody.updatedAt);
+  assert.deepEqual(infoBody.guidance.map(row => row.topic), ['Exercise', 'Diet', 'Medical']);
 
   const actionRes = await fetch(base + '/api/proactive-banner?state=action');
   assert.equal(actionRes.status, 200);
@@ -59,4 +62,13 @@ test('GET /api/proactive-banner returns normalized info and action payloads', as
 
   const badMethod = await fetch(base + '/api/proactive-banner', { method: 'POST' });
   assert.equal(badMethod.status, 405);
+});
+
+test('routes important nudges and clinical conversations without step counts', () => {
+  const message = { title: 'Steps: 5,123', detail: 'Walked 5,123 steps', important: true };
+  const nudge = routeHealthGuidance(message);
+  assert.deepEqual([nudge.banner, nudge.push, nudge.discord], [true, true, null]);
+  const checkup = routeHealthGuidance({ ...message, category: 'medical', needsReply: true });
+  assert.deepEqual([checkup.banner, checkup.push, checkup.discord], [false, false, '#health']);
+  assert.doesNotMatch(JSON.stringify({ nudge, checkup }), /5,123/);
 });

@@ -1,4 +1,6 @@
-const cacheName = 'health-companion-v7';
+import { withoutStepCounts } from './health-guidance.js';
+
+const cacheName = 'health-companion-v8';
 const publicAssets = [
   '/manifest.webmanifest?v=19',
   '/icon.svg?v=19',
@@ -57,8 +59,8 @@ self.addEventListener('fetch', event => {
 self.addEventListener('push', event => {
   let payload;
   try { payload = event.data?.json(); } catch {}
-  const title = typeof payload?.title === 'string' && payload.title.trim() ? payload.title.trim() : 'Health Companion';
-  const body = typeof payload?.body === 'string' && payload.body.trim() ? payload.body.trim() : 'You have a health reminder.';
+  const title = typeof payload?.title === 'string' && payload.title.trim() ? withoutStepCounts(payload.title.trim()) : 'Health Companion';
+  const body = typeof payload?.body === 'string' && payload.body.trim() ? withoutStepCounts(payload.body.trim()) : 'You have a health reminder.';
   const targetPath = payload?.url === '/#exercise' || payload?.url === '/#diet' ? payload.url : '/';
   const tag = typeof payload?.tag === 'string' && payload.tag.trim() ? payload.tag.trim() : 'health-reminder';
   event.waitUntil(self.registration.showNotification(title, {

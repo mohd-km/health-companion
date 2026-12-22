@@ -13,7 +13,7 @@ I originally built this app for myself and my parents to track our daily health,
 Use `#exercise` or `#diet` to open a tab directly, swipe horizontally between tabs on touch screens, or use the 40px iconless bottom navigation bar seated right above the Input Engine. Query links such as `?tab=diet` also work. Each tab opens its guidelines in a scrollable modal dialog with backdrop close and focus return.
 
 ### Proactive Health Banner
-- **Info and Action modes:** Replaces static check-in blocks with a live banner powered by `GET /api/proactive-banner` (and an identical local fallback for static hosting). Switches automatically between calm `info` updates and `action` nudges based on time of day, workout status, and wearable activity.
+- **What to Do:** Exercise and Diet open current guidance based on the workout plan, wearable activity band, and nutrition notes. Medical opens when the configured `readMedicalFollowUp` adapter returns an open follow-up. The banner endpoint and static demo share the same guidance builder.
 - **Built-in Demo State Switcher:** Toggle `Auto`, `Info`, `Action`, and `Rest` directly in the banner header to preview every state with zero setup.
 
 ### Exercise tab
@@ -63,7 +63,7 @@ Health Companion is built as a standalone PWA that also composes cleanly with si
 
 - **[Input Engine](https://github.com/mohd-km/input-engine):** Uses the same Option A cloud-only composer contract (`Auto` default + opt-in `Fast` / `Think` modes, Universal Stop button, quoted thread replies, edit, plain-text attachments, and two-tap Clear). Swap `/api/chat` to point at an Input Engine gateway to share one routing backend across apps.
 - **[Live Voice Assistant](https://github.com/mohd-km/live-voice-assistant):** Query `GET /api/proactive-banner` and `GET /api/wearables/activity` as lightweight JSON tools during hands-free workout or meal-prep voice sessions to read out today's split, eating window, steps, and resting heart rate without touching the phone.
-- **[Discord Agent](https://github.com/mohd-km/discord-agent):** Poll `GET /api/proactive-banner` or `GET /api/wearables/activity` (backed by the 6-hour wearable cache) to post morning workout plans, evening check-in nudges, or weekly activity summaries into a private Discord channel alongside `/api/push` reminders.
+- **Channel routing:** The Personal Operating System uses the app banner and optional PWA push for important one-way nudges. A host can use `routeHealthGuidance` in `health-guidance.js` to send high-importance clinical follow-ups that need a reply to Discord `#health`. The routing result includes sanitized copy, and test fixtures run without credentials or network sends.
 
 ## Customizing for yourself
 

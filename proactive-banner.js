@@ -1,8 +1,6 @@
 import { mealWindowAt, nutritionProfile, profileTime } from './nutrition-config.js';
 
-// Proactive Health Banner replacing static "What to Do".
-// Supports two primary modes ('info' and 'action') plus a compact demo state switcher
-// so users can preview live states locally or in the static showcase without a backend.
+import { activityBand, withoutStepCounts } from './health-guidance.js';
 
 const BANNER_STORAGE_KEY = 'hc-proactive-banner-demo-v1';
 
@@ -12,12 +10,13 @@ export const PROACTIVE_STATES = Object.freeze(['auto', 'info', 'action', 'rest']
  * Compute a normalized Proactive Health Banner state.
  * Works identically on the Node server (/api/proactive-banner) and in the browser.
  */
-export function buildProactiveBannerState({
+function computeProactiveBannerState({
   state = 'auto',
   now = new Date(),
   workoutLogged = false,
   activity = null,
   profile = nutritionProfile,
+  medical = null,
 } = {}) {
   const normalizedState = PROACTIVE_STATES.includes(state) ? state : 'auto';
   const parts = profileTime(profile, now);
@@ -28,7 +27,24 @@ export function buildProactiveBannerState({
   const window = mealWindowAt(profile, now);
   const meal = window ? { label: window.label, advice: window.note || '' }
     : { label: 'Nutrition notes', advice: profile.guidance };
-  const stepsText = activity?.steps != null ? `${activity.steps.toLocaleString('en')} steps` : 'activity syncing';
+  const band = activityBand(activity?.steps);
+  const activityText = band === 'unavailable' ? 'Activity data is still syncing.' : `Activity level is ${band}.`;
+  const guidance = [
+    {
+      topic: 'Exercise',
+      title: workoutLogged ? 'Workout logged' : normalizedState === 'rest' ? 'Recovery day' : planned || 'Daily movement',
+      detail: activityText,
+      target: 'exercise',
+    },
+    { topic: 'Diet', title: meal.label, detail: meal.advice || 'Open Diet to review your nutrition and hydration notes.', target: 'diet' },
+  ];
+  if (medical?.open === true && typeof medical.detail === 'string' && medical.detail.trim()) {
+    guidance.push({ topic: 'Medical', title: medical.title || 'Open follow-up', detail: medical.detail });
+  }
+  for (const row of guidance) {
+    row.title = withoutStepCounts(row.title);
+    row.detail = withoutStepCounts(row.detail);
+  }
   const updatedAt = now.toISOString();
 
   if (normalizedState === 'rest') {
@@ -38,9 +54,9 @@ export function buildProactiveBannerState({
       tone: 'good',
       kicker: 'Proactive check-in · Info',
       title: 'Recovery day · light walking and mobility',
-      detail: `${meal.label}: ${meal.advice} Current reading: ${stepsText}.`,
+      detail: `${meal.label}: ${meal.advice} ${activityText}`,
       action: { label: 'Diet guide', type: 'guide', target: 'diet' },
-      updatedAt,
+      updatedAt, guidance,
     };
   }
 
@@ -54,7 +70,7 @@ export function buildProactiveBannerState({
       detail: `Log a workout when you are ready. ${meal.label}: ${meal.advice}`,
       action: { label: 'Start workout', type: 'tab', target: 'exercise' },
       secondaryAction: { label: 'Open Diet', type: 'tab', target: 'diet' },
-      updatedAt,
+      updatedAt, guidance,
     };
   }
 
@@ -65,9 +81,9 @@ export function buildProactiveBannerState({
       tone: 'info',
       kicker: 'Proactive check-in · Info',
       title: `On track · ${planned || 'Active recovery'} and ${meal.label.toLowerCase()}`,
-      detail: `${meal.advice} Wearable summary: ${stepsText}.`,
+      detail: `${meal.advice} ${activityText}`,
       action: { label: 'Exercise guide', type: 'guide', target: 'exercise' },
-      updatedAt,
+      updatedAt, guidance,
     };
   }
 
@@ -82,7 +98,7 @@ export function buildProactiveBannerState({
       detail: `Open Exercise to record your session. ${meal.label}: ${meal.advice}`,
       action: { label: 'Start workout', type: 'tab', target: 'exercise' },
       secondaryAction: { label: 'Diet guide', type: 'guide', target: 'diet' },
-      updatedAt,
+      updatedAt, guidance,
     };
   }
 
@@ -94,10 +110,15 @@ export function buildProactiveBannerState({
     title: workoutLogged
       ? `${planned || 'Workout'} logged · ${meal.label}`
       : `Today: ${planned ? planned + ' · ' : ''}${meal.label}`,
-    detail: `${meal.advice} Wearable summary: ${stepsText}.`,
+    detail: `${meal.advice} ${activityText}`,
     action: { label: workoutLogged ? 'Diet guide' : 'Start workout', type: workoutLogged ? 'guide' : 'tab', target: workoutLogged ? 'diet' : 'exercise' },
-    updatedAt,
+    updatedAt, guidance,
   };
+}
+
+export function buildProactiveBannerState(options) {
+  const banner = computeProactiveBannerState(options);
+  return { ...banner, title: withoutStepCounts(banner.title), detail: withoutStepCounts(banner.detail) };
 }
 
 export function mountProactiveBanner(host, {
@@ -105,6 +126,7 @@ export function mountProactiveBanner(host, {
   useApi = true,
   onNavigateTab = () => {},
   onOpenGuide = () => {},
+  demoMedical = null,
 } = {}) {
   if (!host) return { setActivity() {}, refresh() {} };
 
@@ -130,14 +152,21 @@ export function mountProactiveBanner(host, {
       </div>
       <div class="proactive-banner-body">
         <div class="proactive-banner-copy">
-          <h2 class="proactive-banner-title" id="proactive-banner-title">Loading daily check-in…</h2>
+          <h2 class="proactive-banner-title" id="proactive-banner-title">What to Do</h2>
           <p class="proactive-banner-detail" id="proactive-banner-detail"></p>
+          <div id="proactive-banner-guidance" class="guide-list"></div>
         </div>
         <div class="proactive-banner-actions">
           <button type="button" class="proactive-cta" id="proactive-banner-cta" hidden></button>
           <button type="button" class="proactive-dismiss" id="proactive-banner-dismiss" hidden>Dismiss</button>
         </div>
       </div>
+      <dialog class="guidelines-dialog" aria-labelledby="guidance-title">
+        <form method="dialog"><button type="submit" aria-label="Close guidance">Close</button></form>
+        <h2 id="guidance-title"></h2>
+        <p id="guidance-detail"></p>
+        <button type="button" class="proactive-cta" id="guidance-link" hidden></button>
+      </dialog>
     </section>`;
 
   const section = host.querySelector('#proactive-banner');
@@ -145,6 +174,9 @@ export function mountProactiveBanner(host, {
   const titleEl = host.querySelector('#proactive-banner-title');
   const detailEl = host.querySelector('#proactive-banner-detail');
   const ctaEl = host.querySelector('#proactive-banner-cta');
+  const guidanceEl = host.querySelector('#proactive-banner-guidance');
+  const dialog = host.querySelector('dialog');
+  const guidanceLink = host.querySelector('#guidance-link');
   const dismissEl = host.querySelector('#proactive-banner-dismiss');
   const stateButtons = Array.from(host.querySelectorAll('[data-banner-state]'));
   let currentData = null;
@@ -155,8 +187,27 @@ export function mountProactiveBanner(host, {
     section.dataset.mode = data.mode;
     section.dataset.tone = data.tone;
     kickerEl.textContent = data.kicker;
-    titleEl.textContent = data.title;
-    detailEl.textContent = data.detail;
+    titleEl.textContent = 'What to Do';
+    detailEl.textContent = withoutStepCounts([data.title, data.detail].filter(Boolean).join('. '));
+    guidanceEl.replaceChildren(...(data.guidance || []).map(row => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'proactive-cta';
+      button.textContent = withoutStepCounts(`${row.topic} · ${row.title}`);
+      button.addEventListener('click', () => {
+        host.querySelector('#guidance-title').textContent = withoutStepCounts(row.topic);
+        host.querySelector('#guidance-detail').textContent = withoutStepCounts(row.detail);
+        const target = row.target === 'diet' || row.target === 'exercise' ? row.target : null;
+        guidanceLink.hidden = !target;
+        guidanceLink.textContent = target ? `Open ${row.topic}` : '';
+        guidanceLink.onclick = () => {
+          dialog.close();
+          if (target) onOpenGuide(target);
+        };
+        dialog.showModal();
+      });
+      return button;
+    }));
     if (data.action) {
       ctaEl.hidden = false;
       ctaEl.textContent = data.action.label;
@@ -174,6 +225,7 @@ export function mountProactiveBanner(host, {
       state: demoState,
       now: new Date(),
       activity: latestActivity,
+      medical: demoState === 'rest' ? demoMedical : null,
     });
 
     if (!useApi) {
