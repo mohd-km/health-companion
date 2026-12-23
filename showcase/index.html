@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <title>Health Companion | Mohammed KM</title>
-  <meta name="description" content="Open-source mobile-first exercise, wearable sleep and activity, proactive daily check-in, and nutrition PWA with user-configured schedules, optional Web Push, and the shared Input Engine." />
+  <meta name="description" content="See today’s workout, meal guidance and follow-ups, then review six weeks of activity in the demo." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Caudex:wght@400;700&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/mkm-topbar.css?v=20261223-m2" />
-  <link rel="stylesheet" href="/mkm-typography.css?v=20261223-m2" />
-  <link rel="stylesheet" href="/styles.css?v=20261223-m2" />
+  <link rel="stylesheet" href="/mkm-topbar.css?v=20261223-lg1" />
+  <link rel="stylesheet" href="/mkm-typography.css?v=20261223-lg1" />
+  <link rel="stylesheet" href="/styles.css?v=20261223-lg1" />
 </head>
 <body>
   <header class="mkm-topbar">
@@ -45,12 +45,8 @@
       <div class="container">
         <div class="eyebrow">OPEN-SOURCE EDITION &middot; EXERCISE, HABIT TRACKING &amp; NUTRITION PWA</div>
         <h1 class="hero-title">Health Companion</h1>
-        <p class="hero-thesis">
-            I built this app for myself and my parents so we could track workouts, daily habits, and nutrition in one simple place without noisy fitness-app clutter.
-          </p>
-        <p class="hero-note">
-            Set up your own workouts and meals on your device. This edition leaves out private health records, family reminders and cloud sync.
-          </p>
+        <p class="hero-thesis">I built this for my parents and me to see what’s due today. A weekly plan sets the exercise schedule. The app brings the next workout, meal guidance and any configured follow-up into the same daily view.</p>
+        <p class="hero-thesis">A six-week history puts today’s activity in context. The demo uses sample records. The downloadable app can map activity and sleep data from different devices into the same measures, so we can review a week in one place.</p>
         <div class="hero-actions">
           <a href="#prototype" class="btn btn-primary">Try the live interactive prototype</a>
         </div>
@@ -62,11 +58,9 @@
         <div class="section-head">
           <div>
             <div class="section-kicker">INTERACTIVE PROTOTYPE</div>
-            <h2 class="section-title">Explore the full app right inside this frame</h2>
+            <h2 class="section-title">Try the daily plan</h2>
           </div>
-          <p class="section-desc">
-            Open What to Do for current Exercise and Diet guidance. Pick Rest to preview a Medical follow-up, or explore wearable activity, sleep, and the shared Input Engine.
-          </p>
+          <p class="section-desc">A rest day can still have a follow-up due. Choose Rest in the demo and compare the reminder with the guidance shown on a training day.</p>
         </div>
 
         <div class="device-stage">
@@ -81,7 +75,7 @@
               <span>PWA</span>
             </div>
             <div class="device-screen">
-              <iframe src="/app/index.html" title="Health Companion interactive prototype" loading="eager"></iframe>
+              <iframe src="/app/index.html?v=20261223-lg1" title="Health Companion interactive prototype" loading="eager"></iframe>
             </div>
           </div>
         </div>
@@ -93,56 +87,54 @@
         <div class="section-head">
           <div>
             <div class="section-kicker">HOW IT WORKS</div>
-            <h2 class="section-title">Designed for zero friction in the gym and kitchen</h2>
+            <h2 class="section-title">How the daily guidance works</h2>
           </div>
-          <p class="section-desc">
-            Built with plain HTML, CSS, and vanilla ES modules so it opens instantly on any phone with no framework overhead or backend required.
-          </p>
+          <p class="section-desc">Set strength and cardio days, then compare the plan with recorded workouts, active minutes and sleep. Connected sources use common fields for those measures. Recent activity can be reused for six hours between updates.</p>
         </div>
         <div class="beats">
           <div class="beat-card">
             <span class="beat-num">1</span>
-            <h3>Proactive Health Banner &amp; Weekly tracker</h3>
-            <p>Replaces static check-in text with a live info/action banner backed by <code>/api/proactive-banner</code> and a built-in demo state switcher, paired with user-configured weekly Strength and Cardio schedules and a 6-week Health stats dashboard.</p>
+            <h3>Plan the week</h3>
+            <p>Set strength and cardio days. The daily view shows the next activity and any follow-up.</p>
           </div>
           <div class="beat-card">
             <span class="beat-num">2</span>
-            <h3>Wearable Activity, Vitals &amp; Sleep adapters</h3>
-            <p>Zero-dependency adapters normalize Health Connect, Google Health API, and Apple HealthKit data for steps, active minutes, workouts, resting heart rate, and a 0 to 100 Sleep Score.</p>
+            <h3>Compare activity and sleep</h3>
+            <p>Connected sources use common fields for steps, active minutes, workouts, resting heart rate and sleep.</p>
           </div>
           <div class="beat-card">
             <span class="beat-num">3</span>
-            <h3>Metabolic diet guide &amp; modal guidelines</h3>
-            <p>A user-configured local eating window advisor, a 6-scenario blood sugar and insulin simulator, illustrated What to eat / What to avoid cards, and scrollable guideline modals.</p>
+            <h3>Compare meal scenarios</h3>
+            <p>Set a meal window and compare six illustrative scenarios. The curves illustrate the scenarios and do not measure your own response.</p>
           </div>
           <div class="beat-card">
             <span class="beat-num">4</span>
-            <h3>Shared Input Engine &amp; optional Web Push</h3>
-            <p>Auto, Fast, and Think response modes with a Universal Stop button, quoted replies, edits, and plain-text attachments, plus an optional Web Push scaffold (<code>sw.js</code> + <code>/api/push</code>) that runs cleanly in demo mode when keys are unset.</p>
+            <h3>Connect optional services</h3>
+            <p>Asking questions, receiving notifications and sharing summaries require the corresponding services to be set up.</p>
           </div>
         </div>
 
         <div class="arch-box" aria-label="Unified wearable ingestion and sibling tool interconnections">
           <div class="arch-head">
             <span class="section-kicker">WEARABLE ADAPTERS &amp; SIBLING TOOL INTERCONNECTIONS</span>
-            <h3>One normalized schema across wearables and sibling tools</h3>
-            <p>Zero-dependency adapters (<code>adapters/wearable-sleep-adapter.js</code> and <code>adapters/wearable-activity-adapter.js</code> with a 6-hour cache) pair with clean JSON endpoints so Health Companion connects directly to sibling open-source tools.</p>
+            <h3>Connect activity and reminders</h3>
+            <p>Recent activity can be reused for six hours between updates.</p>
           </div>
           <div class="arch-grid">
             <div class="arch-card">
               <span class="arch-tag">Composer</span>
               <h4><a href="https://github.com/mohd-km/input-engine" target="_blank" rel="noopener noreferrer">input-engine</a></h4>
-              <p>Shares the cloud Input Engine composer contract (Auto, Fast, Think, Universal Stop, quoted threads, attachments) and can back <code>/api/chat</code> directly.</p>
+              <p>Ask a question about your plan when a chat service is set up.</p>
             </div>
             <div class="arch-card">
               <span class="arch-tag">Voice</span>
               <h4><a href="https://github.com/mohd-km/live-voice-assistant" target="_blank" rel="noopener noreferrer">live-voice-assistant</a></h4>
-              <p>Reads <code>/api/proactive-banner</code> and <code>/api/wearables/activity</code> for hands-free workout and meal-window check-ins without touching the phone.</p>
+              <p>Hear a workout or meal-window check-in through a connected voice assistant.</p>
             </div>
             <div class="arch-card">
               <span class="arch-tag">Alerts</span>
               <h4><a href="https://github.com/mohd-km/discord-agent" target="_blank" rel="noopener noreferrer">discord-agent</a></h4>
-              <p>Routes daily workout plans, cached wearable activity summaries, and proactive nudges to Discord alongside optional <code>/api/push</code> reminders.</p>
+              <p>Send a workout plan or activity summary to a configured Discord channel.</p>
             </div>
           </div>
         </div>
@@ -221,7 +213,7 @@
         <div class="cta-box repository-banner">
           <div>
             <h2>Open-Source Repository</h2>
-            <p>Standalone MIT-licensed codebase adapted from my private health stack. Zero API keys, zero build step, and works offline out of the box.</p>
+            <p>The repository includes sample records, setup instructions and optional connections for activity, chat and reminders.</p>
             <div class="clone-row">
               <code id="clone-cmd">git clone https://github.com/mohd-km/health-companion.git</code>
               <button type="button" class="copy-btn" id="copy-btn">Copy</button>
@@ -243,73 +235,8 @@
       } catch {}
     });
     (function () {
-      const track = document.getElementById('mkm-secnav-track');
-      const row = track?.closest('.mkm-secnav-inner');
-      const slider = document.getElementById('mkm-secnav-slider');
-      const links = [...document.querySelectorAll('.mkm-secnav-link[href^="#"]')];
-      const targets = links.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
-      if (!links.length || !targets.length) return;
-      const moveSlider = el => {
-        if (!track || !slider || !el) return;
-        if (window.innerWidth <= 640) {
-          const visible = row.getBoundingClientRect();
-          const pill = el.getBoundingClientRect();
-          if (pill.left < visible.left || pill.right > visible.right) {
-            row.scrollTo({
-              left: row.scrollLeft + (pill.left + pill.right - visible.left - visible.right) / 2,
-              behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
-            });
-          }
-          return;
-        }
-
-        track.classList.add('has-slider');
-        slider.style.width = el.offsetWidth + 'px';
-        slider.style.transform = 'translateX(' + (el.offsetLeft - 4) + 'px)';
-        slider.style.opacity = '1';
-      };
-      const setActive = id => {
-        let activeEl = null;
-        links.forEach(a => {
-          const on = a.getAttribute('href') === '#' + id;
-          a.classList.toggle('is-active', on);
-          if (on) {
-            a.setAttribute('aria-current', 'location');
-            activeEl = a;
-          } else {
-            a.removeAttribute('aria-current');
-          }
-        });
-        if (activeEl) moveSlider(activeEl);
-      };
-      requestAnimationFrame(() => moveSlider(links.find(a => a.classList.contains('is-active')) || links[0]));
-      window.addEventListener('resize', () => moveSlider(links.find(a => a.classList.contains('is-active')) || links[0]));
-
-      const sectionHeader = document.querySelector('.mkm-topbar');
-      const destinations = links.map(link => document.getElementById(link.hash.slice(1)));
-      let highlighted = -1;
-      function followScroll() {
-        const edge = sectionHeader.getBoundingClientRect().bottom + 24;
-        const atEnd = scrollY > 0 && scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
-        const index = atEnd ? links.length - 1 : Math.max(0, destinations.findLastIndex(el => el && el.getBoundingClientRect().top <= edge));
-        if (index === highlighted) return;
-        highlighted = index;
-        setActive(destinations[index].id);
-      }
-      window.addEventListener('scroll', followScroll, { passive: true });
-      window.addEventListener('resize', followScroll);
-      window.addEventListener('load', followScroll);
-      followScroll();
-
       const header = document.querySelector('.mkm-topbar');
       const frame = document.querySelector('.device-frame');
-      const syncTopbarHeight = () => {
-        if (!header) return;
-        document.documentElement.style.setProperty('--mkm-topbar-h', Math.ceil(header.getBoundingClientRect().height) + 'px');
-      };
-      syncTopbarHeight();
-      if (header && 'ResizeObserver' in window) new ResizeObserver(syncTopbarHeight).observe(header);
-      window.addEventListener('resize', syncTopbarHeight);
       const keepFrameInView = () => {
         if (!frame) return;
         const topbarH = header ? Math.ceil(header.getBoundingClientRect().height) : 112;
@@ -327,16 +254,6 @@
     })();
   </script>
 
-    <script>
-      // Let the browser and tab controls follow deep links before clearing the fragment.
-      function clearSectionFragment() {
-        const { hash, pathname, search } = location;
-        if (hash && Array.from(document.querySelectorAll('.mkm-secnav a')).some(a => a.hash === hash)) {
-          history.replaceState(history.state, '', pathname + search);
-        }
-      }
-      window.addEventListener('hashchange', () => requestAnimationFrame(clearSectionFragment));
-      window.addEventListener('load', () => requestAnimationFrame(clearSectionFragment));
-    </script>
+      <script defer src="/section-nav.js?v=20261223-lg1"></script>
 </body>
 </html>

@@ -226,7 +226,6 @@
 .hc-chat-edited {
   color: var(--hc-muted);
   font-size: .78rem;
-  font-style: italic;
 }
 .hc-chat-delivery {
   display: inline-flex;
