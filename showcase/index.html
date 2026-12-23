@@ -49,8 +49,8 @@
             I built this app for myself and my parents so we could track workouts, daily habits, and nutrition in one simple place without noisy fitness-app clutter.
           </p>
         <p class="hero-note">
-          <strong>What this open-source edition covers:</strong> This standalone MIT-licensed edition removes personal sign-in, cloud sync, private medical records, and family reminders, using user-configured workout and meal schedules so anyone can run it locally.
-        </p>
+            Set up your own workouts and meals on your device. This edition leaves out private health records, family reminders and cloud sync.
+          </p>
         <div class="hero-actions">
           <a href="#prototype" class="btn btn-primary">Try the live interactive prototype</a>
         </div>
@@ -156,48 +156,50 @@
             <div class="section-kicker">OPEN-SOURCE DIGITAL BRAIN</div>
             <h2 id="connected-tools-heading" class="section-title">Connected Tools</h2>
           </div>
-          <p class="section-desc">
-            Health Companion connects with these sibling open-source tools for chat capture, workout alerts, and daily system coordination. Open any tool below to try it.
-          </p>
+          <p class="section-desc">This app works on its own. You can also use it with these tools.</p>
         </div>
 
         <div class="surfaces-grid">
           <article class="surface-card" style="--card-accent: #047857;">
-            <div>
-              <h3>Input Engine</h3>
-              <p>Powers the shared conversational composer with Auto, Fast, and Think modes, quoted replies, and Universal Stop.</p>
-            </div>
-            <div>
-              <a href="https://input.mohammed-km.in" class="surface-btn">View</a>
-            </div>
-          </article>
+              <div>
+                <h3>Input Engine</h3>
+                <p class="tool-desc">Write or dictate a message and attach the files it needs.</p>
+              </div>
+              <div class="tool-actions">
+                <a href="https://input.mohammed-km.in/">View</a>
+                <a href="https://github.com/mohd-km/input-engine">GitHub</a>
+              </div>
+            </article>
           <article class="surface-card" style="--card-accent: #4f46e5;">
-            <div>
-              <h3>Discord Agent Desk</h3>
-              <p>Delivers daily workout plans, cached wearable activity summaries, and proactive health nudges inside Discord.</p>
-            </div>
-            <div>
-              <a href="https://discord.mohammed-km.in" class="surface-btn">View</a>
-            </div>
-          </article>
+              <div>
+                <h3>Discord Agent Desk</h3>
+                <p class="tool-desc">Get project updates and reply from Discord.</p>
+              </div>
+              <div class="tool-actions">
+                <a href="https://discord.mohammed-km.in/">View</a>
+                <a href="https://github.com/mohd-km/discord-agent">GitHub</a>
+              </div>
+            </article>
           <article class="surface-card" style="--card-accent: #d97706;">
-            <div>
-              <h3>Memory Hub</h3>
-              <p>Keeps health follow-ups, recurring reminders, and personal tasks synced in one unified workspace.</p>
-            </div>
-            <div>
-              <a href="https://hub.mohammed-km.in" class="surface-btn">View</a>
-            </div>
-          </article>
+              <div>
+                <h3>Memory Hub</h3>
+                <p class="tool-desc">Keep notes, decisions and follow-ups together across projects.</p>
+              </div>
+              <div class="tool-actions">
+                <a href="https://hub.mohammed-km.in/">View</a>
+                <a href="https://github.com/mohd-km/memory-hub">GitHub</a>
+              </div>
+            </article>
           <article class="surface-card" style="--card-accent: #1e40af;">
-            <div>
-              <h3>Digital Brain Architecture</h3>
-              <p>Interactive overview of how Health, Memory, Discord, and voice surfaces share the same local-first engines.</p>
-            </div>
-            <div>
-              <a href="https://brain.mohammed-km.in" class="surface-btn">View</a>
-            </div>
-          </article>
+              <div>
+                <h3>Digital Brain Architecture</h3>
+                <p class="tool-desc">See how the tools share notes and ask for approval.</p>
+              </div>
+              <div class="tool-actions">
+                <a href="https://brain.mohammed-km.in/">View</a>
+                <a href="https://github.com/mohd-km/mohd-km?tab=repositories&amp;type=public">GitHub</a>
+              </div>
+            </article>
         </div>
       </div>
     </section>
@@ -206,7 +208,7 @@
       <div class="container">
         <div class="cta-box">
           <div>
-            <h2>Run the open-source edition on your machine</h2>
+            <h2>Open-Source Repository</h2>
             <p>Standalone MIT-licensed codebase adapted from my private health stack. Zero API keys, zero build step, and works offline out of the box.</p>
             <div class="clone-row">
               <code id="clone-cmd">git clone https://github.com/mohd-km/health-companion.git</code>
@@ -290,5 +292,17 @@
       });
     })();
   </script>
+
+    <script>
+      // Let the browser and tab controls follow deep links before clearing the fragment.
+      function clearSectionFragment() {
+        const { hash, pathname, search } = location;
+        if (hash && Array.from(document.querySelectorAll('.mkm-secnav a')).some(a => a.hash === hash)) {
+          history.replaceState(history.state, '', pathname + search);
+        }
+      }
+      window.addEventListener('hashchange', () => requestAnimationFrame(clearSectionFragment));
+      window.addEventListener('load', () => requestAnimationFrame(clearSectionFragment));
+    </script>
 </body>
 </html>
