@@ -31,8 +31,9 @@
       <div class="mkm-secnav-inner">
         <div class="mkm-secnav-track" id="mkm-secnav-track">
           <span class="mkm-secnav-slider" id="mkm-secnav-slider" aria-hidden="true"></span>
-          <a class="mkm-secnav-link is-active" href="#prototype">Interactive Prototype</a>
+          <a class="mkm-secnav-link is-active" href="#prototype" aria-current="location">Interactive Prototype</a>
           <a class="mkm-secnav-link" href="#how-it-works">How It Works</a>
+          <a class="mkm-secnav-link" href="#connected-tools">Connected Tools</a>
           <a class="mkm-secnav-link" href="#open-source">Open-Source Repository</a>
         </div>
       </div>
@@ -148,6 +149,59 @@
       </div>
     </section>
 
+    <section id="connected-tools" class="section section-bordered" aria-labelledby="connected-tools-heading">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="section-kicker">OPEN-SOURCE DIGITAL BRAIN</div>
+            <h2 id="connected-tools-heading" class="section-title">Connected Tools</h2>
+          </div>
+          <p class="section-desc">
+            Health Companion connects with these sibling open-source tools for chat capture, workout alerts, and daily system coordination. Open any tool below to try it.
+          </p>
+        </div>
+
+        <div class="surfaces-grid">
+          <article class="surface-card" style="--card-accent: #047857;">
+            <div>
+              <h3>Input Engine</h3>
+              <p>Powers the shared conversational composer with Auto, Fast, and Think modes, quoted replies, and Universal Stop.</p>
+            </div>
+            <div>
+              <a href="https://input.mohammed-km.in" class="surface-btn">View</a>
+            </div>
+          </article>
+          <article class="surface-card" style="--card-accent: #4f46e5;">
+            <div>
+              <h3>Discord Agent Desk</h3>
+              <p>Delivers daily workout plans, cached wearable activity summaries, and proactive health nudges inside Discord.</p>
+            </div>
+            <div>
+              <a href="https://discord.mohammed-km.in" class="surface-btn">View</a>
+            </div>
+          </article>
+          <article class="surface-card" style="--card-accent: #d97706;">
+            <div>
+              <h3>Memory Hub</h3>
+              <p>Keeps health follow-ups, recurring reminders, and personal tasks synced in one unified workspace.</p>
+            </div>
+            <div>
+              <a href="https://hub.mohammed-km.in" class="surface-btn">View</a>
+            </div>
+          </article>
+          <article class="surface-card" style="--card-accent: #1e40af;">
+            <div>
+              <h3>Digital Brain Architecture</h3>
+              <p>Interactive overview of how Health, Memory, Discord, and voice surfaces share the same local-first engines.</p>
+            </div>
+            <div>
+              <a href="https://brain.mohammed-km.in" class="surface-btn">View</a>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
     <section id="open-source" class="section section-bordered">
       <div class="container">
         <div class="cta-box">
@@ -157,13 +211,6 @@
             <div class="clone-row">
               <code id="clone-cmd">git clone https://github.com/mohd-km/health-companion.git</code>
               <button type="button" class="copy-btn" id="copy-btn">Copy</button>
-            </div>
-            <div class="footer-links">
-              <span>More from the same personal system:</span>
-              <a href="https://brain.mohammed-km.in">Digital Brain Architecture</a>
-              <a href="https://study.mohammed-km.in">Education Companion</a>
-              <a href="https://hub.mohammed-km.in">Memory Hub</a>
-              <a href="https://desk.mohammed-km.in">Research Desk</a>
             </div>
           </div>
           <a href="https://github.com/mohd-km/health-companion" target="_blank" rel="noopener noreferrer" class="btn btn-primary">View Open-Source Code on GitHub</a>
@@ -199,7 +246,12 @@
         links.forEach(a => {
           const on = a.getAttribute('href') === '#' + id;
           a.classList.toggle('is-active', on);
-          if (on) activeEl = a;
+          if (on) {
+            a.setAttribute('aria-current', 'location');
+            activeEl = a;
+          } else {
+            a.removeAttribute('aria-current');
+          }
         });
         if (activeEl) moveSlider(activeEl);
       };
