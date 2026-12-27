@@ -290,3 +290,12 @@
   border-color: #185a44;
   color: white;
 }
+
+/* Composer polish (27 Dec 2026): ellipsis + narrow layout keeps the input usable */
+.hc-chat-row input { text-overflow: ellipsis; }
+.hc-chat-input-box { min-height: 44px; }
+@media (max-width: 520px) {
+  .hc-chat-row { flex-wrap: wrap; }
+  .hc-chat-input-box { order: -1; flex: 1 1 100%; border: 1px solid var(--hc-line); border-radius: .85rem; padding-inline-start: .45rem; background: #fbfcfb; }
+  .hc-chat-send { margin-inline-start: auto; }
+}

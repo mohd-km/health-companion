@@ -81,7 +81,7 @@ export function mountInputEngine(root, { transport = request, prototype = false 
             <button type="button" class="hc-icon hc-chat-attach" aria-label="Attach text file" title="Attach text file">${icon('attach')}</button>
             <input type="file" class="hc-chat-file" accept=".txt,.md,.csv,.json,text/plain,text/markdown,text/csv,application/json" multiple hidden>
             <div class="hc-chat-input-box">
-              <input name="message" aria-label="Ask questions about health" placeholder="Ask questions about health"
+              <input name="message" aria-label="Ask questions about health" placeholder="Ask about your health"
                 required maxlength="2000" autocomplete="off">
               <button type="button" class="hc-chat-mode-toggle" data-composer-mode="ask" aria-pressed="false" aria-label="Mode: Ask. Switch to Modify">Ask</button>
             </div>
@@ -137,7 +137,7 @@ export function mountInputEngine(root, { transport = request, prototype = false 
     composerModeBtn.classList.toggle('is-modify', isMod);
     composerModeBtn.setAttribute('aria-pressed', String(isMod));
     composerModeBtn.setAttribute('aria-label', isMod ? 'Mode: Modify. Switch to Ask' : 'Mode: Ask. Switch to Modify');
-    input.placeholder = isMod ? 'Describe a change to your plan' : 'Ask questions about health';
+    input.placeholder = isMod ? 'Describe a plan change' : 'Ask about your health';
     input.setAttribute('aria-label', input.placeholder);
   };
   if (composerModeBtn) {
