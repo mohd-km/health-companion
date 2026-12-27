@@ -1,6 +1,6 @@
 # Health Companion
 
-A phone-first PWA for workouts, habits, wearable sleep and activity summaries, and nutrition, with a proactive daily check-in banner, a blood sugar and insulin simulator, and a cloud-only Option A Input Engine.
+A phone-first PWA for workouts, habits, wearable sleep and activity summaries, and nutrition, with a 4-tab Nutrition Reference, a flattened 6-group What to Eat guide using single-value daily targets and everyday servings, a blood sugar and insulin simulator, and a curved Ask / Modify composer toggle.
 
 I originally built this app for myself and my parents to track our daily health, exercise, and diet in one simple place. This standalone open-source edition brings together the core exercise, habit tracking, wearable adapters, and nutrition features from that setup with zero package dependencies so anyone can run or self-host it locally.
 
@@ -24,12 +24,13 @@ Use `#exercise` or `#diet` to open a tab directly, swipe horizontally between ta
 - **Three Training Splits:** Switch between **Push / Pull / Legs** (ordered Pull, Push, Legs and pre-selected automatically by weekday), **Upper / Lower**, and **Basic** (**Basic Upper** and **Basic Lower**, with tailored warm-up and cool-down mobility cards), all with auto-collapsing **Warm-up**, **Resistance**, and **Cool-down** sections, start/finish exercise photos, and lazy-mounted video demos.
 
 ### Diet tab
+- **4-Tab Nutrition Reference:** Browse **Energy**, **Macros**, **Vitamins**, and **Minerals** in a tabbed reference card backed by general-audience sample targets.
+- **Flattened 6-Group What to Eat View:** Explore **Protein**, **Legumes**, **Fruits & veggies**, **Carbs**, **Fats**, and **Drinks**, each with a single-value daily target badge (no ranges) and tap-to-view everyday visual + gram/mL serving lines.
 - **Live Eating-Window Advisor:** Checks your local time and shows whether you are in a meal window, digestion window, or night fasting window, with a one-tap refresh button.
 - **6-Scenario Blood Sugar & Insulin Simulator:** Tap any habit (`Balanced plate`, `Frequent snacks`, `Walk after meal`, `White rice / fried`, `Sweet tea / juice`, `Late dinner 10 pm`) to compare blood sugar and insulin response curves.
-- **Illustrated Food Guide:** **Guidelines** modal (balanced plate diagram, glycaemic index explainer, daily nutrient table), **What to eat** (12 illustrated whole-food categories), and **What to avoid** (11 illustrated categories).
 
-### Option A Input Engine (Cloud-only)
-Ask about the Exercise and Diet guides from the bottom dock. Choose **Auto** (default) or opt into **Fast** or **Think** cloud response modes. Tap the **Universal Stop** button at any time while a reply is generating to abort the in-flight request immediately. Open **History** to review messages, tap **Reply** on any message to quote it and continue its thread, tap **Edit** on a sent message to revise it and refresh its reply, or attach up to three plain-text files (`.txt`, `.md`, `.csv`, `.json`, up to 20 KB each). Delivery ticks show sending, sent, answered, and failed states, with one-tap **Retry** if a provider request fails. To clear all messages, tap the trash icon, then tap the checkmark.
+### Ask / Modify Input Composer
+Ask about the Exercise and Diet guides from the bottom dock using a single curved **Ask / Modify** pill inside the input box (resets to **Ask** when changing tabs). Choose **Auto** (default) or opt into **Fast** or **Think** response modes. Tap the **Stop** button at any time while a reply is generating to abort the in-flight request immediately. Open **History** to review messages, tap **Reply** on any message to quote it and continue its thread, tap **Edit** on a sent message to revise it and refresh its reply, or attach up to three plain-text files (`.txt`, `.md`, `.csv`, `.json`, up to 20 KB each). Delivery ticks show sending, sent, answered, and failed states, with one-tap **Retry** if a provider request fails. To clear all messages, tap the trash icon, then tap the checkmark.
 
 ### Optional VAPID Web Push Scaffold
 `sw.js` handles `push` and `notificationclick` events (routing taps directly to `/#exercise`, `/#diet`, or `/`), paired with `push-scaffold.mjs` and `/api/push` (`GET` status, `POST` `subscribe`, `unsubscribe`, and `demo-notify`). When `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` are unset, `/api/push` stays cleanly optional in demo mode without errors.

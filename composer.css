@@ -253,3 +253,40 @@
   color: var(--hc-green);
   font-size: .78rem;
 }
+
+/* Curved Ask / Modify toggle inside input box */
+.hc-chat-input-box {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  gap: .25rem;
+  padding-inline-end: .25rem;
+  border-radius: .85rem;
+  background: white;
+}
+.hc-chat-input-box input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+}
+.hc-chat-mode-toggle {
+  flex: 0 0 auto;
+  min-width: 58px;
+  height: 28px;
+  padding: 0 .6rem;
+  border-radius: 999px;
+  border: 1px solid rgba(24, 90, 68, .28);
+  background: rgba(24, 90, 68, .1);
+  color: #185a44;
+  font-size: .76rem;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+}
+.hc-chat-mode-toggle.is-modify {
+  background: #185a44;
+  border-color: #185a44;
+  color: white;
+}

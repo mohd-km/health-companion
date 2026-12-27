@@ -1907,3 +1907,31 @@ details.flow-block[open] > .flow-summary .chev svg { transform: rotate(180deg); 
 }
 .sim-metric span { display: block; font-size: 0.7rem; color: var(--muted); font-weight: 620; }
 .sim-metric strong { display: block; font-size: 0.8rem; color: var(--text); font-weight: 730; margin-top: 0.08rem; }
+
+/* 4-tab Nutrition Reference & flattened 6-group What to Eat */
+.diet-ref-card, .diet-eat-card { margin-block: .75rem; }
+.diet-ref-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-block-end: .6rem; flex-wrap: wrap; }
+.diet-ref-head h3 { margin: 0; font-size: 1rem; color: #14211b; }
+.diet-ref-badge { font-size: .72rem; font-weight: 600; padding: .15rem .5rem; border-radius: 999px; background: #edf7f2; color: #185a44; border: 1px solid #d7e3da; }
+.diet-nutrient-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .3rem; margin-block-end: .65rem; }
+.diet-nutrient-tab { min-height: 34px; padding: .25rem .35rem; border-radius: 999px; border: 1px solid #d7e3da; background: #fff; color: #51625a; font: inherit; font-size: .78rem; font-weight: 600; cursor: pointer; }
+.diet-nutrient-tab[aria-selected="true"] { background: #185a44; border-color: #185a44; color: #fff; }
+.diet-nutrient-panel h4 { margin: 0 0 .25rem; font-size: .92rem; color: #14211b; }
+.diet-ref-summary { margin: 0 0 .55rem; font-size: .8rem; color: #51625a; }
+.diet-ref-list { margin: 0; display: grid; gap: .4rem; }
+.diet-ref-row { display: flex; justify-content: space-between; gap: .6rem; padding: .45rem .55rem; border: 1px solid #e3ece5; border-radius: .6rem; background: #fafdfb; }
+.diet-ref-row dt { font-size: .82rem; font-weight: 600; color: #14211b; }
+.diet-ref-row dd { margin: 0; text-align: right; display: grid; gap: .1rem; font-size: .78rem; color: #51625a; }
+.diet-ref-row dd strong { color: #185a44; font-size: .82rem; }
+.diet-eat-groups { display: grid; gap: .65rem; }
+.diet-eat-group { padding: .55rem .65rem; border: 1px solid #e3ece5; border-radius: .7rem; background: #fafdfb; }
+.diet-eat-group-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.diet-eat-group-head h4 { margin: 0; font-size: .9rem; color: #14211b; }
+.diet-eat-target { font-size: .74rem; font-weight: 700; padding: .14rem .48rem; border-radius: 999px; background: #e6f4ee; color: #185a44; white-space: nowrap; }
+.diet-eat-cue { margin: .25rem 0 .45rem; font-size: .78rem; color: #51625a; line-height: 1.4; }
+.diet-eat-pills { display: flex; flex-wrap: wrap; gap: .35rem; }
+.diet-eat-pill { min-height: 30px; padding: .2rem .6rem; border-radius: 999px; border: 1px solid #c9dcd0; background: #fff; color: #14211b; font: inherit; font-size: .78rem; font-weight: 500; cursor: pointer; }
+.diet-eat-pill.is-active { background: #185a44; border-color: #185a44; color: #fff; }
+.diet-eat-detail { margin-top: .6rem; padding: .55rem .7rem; border-radius: .65rem; border: 1px solid #a7f3d0; background: #ecfdf5; font-size: .82rem; color: #065f46; }
+.diet-eat-detail-group { font-size: .76rem; opacity: .85; }
+.diet-eat-detail-serving { margin-top: .2rem; font-weight: 500; }
