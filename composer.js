@@ -19,6 +19,10 @@ const icon = name => `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" st
 export const MAX_ATTACHMENTS = 3;
 export const MAX_ATTACHMENT_BYTES = 20_000;
 export const REASONING_MODES = Object.freeze(['auto', 'fast', 'think']);
+export const COMPOSER_MODES = Object.freeze(['ask', 'modify']);
+export function toggleComposerMode(mode) {
+  return String(mode || 'ask').toLowerCase() === 'modify' ? 'ask' : 'modify';
+}
 const ATTACH_TYPES = /\.(txt|md|csv|json)$/i;
 const deliveryLabels = { sending: 'Sending', sent: 'Sent', answered: 'Answered', failed: 'Not delivered' };
 
@@ -76,8 +80,11 @@ export function mountInputEngine(root, { transport = request, prototype = false 
             <button type="button" class="hc-chat-history">History</button>
             <button type="button" class="hc-icon hc-chat-attach" aria-label="Attach text file" title="Attach text file">${icon('attach')}</button>
             <input type="file" class="hc-chat-file" accept=".txt,.md,.csv,.json,text/plain,text/markdown,text/csv,application/json" multiple hidden>
-            <input name="message" aria-label="Ask questions about health" placeholder="Ask questions about health"
-              required maxlength="2000" autocomplete="off">
+            <div class="hc-chat-input-box">
+              <input name="message" aria-label="Ask questions about health" placeholder="Ask questions about health"
+                required maxlength="2000" autocomplete="off">
+              <button type="button" class="hc-chat-mode-toggle" data-composer-mode="ask" aria-pressed="false" aria-label="Mode: Ask. Switch to Modify">Ask</button>
+            </div>
             <button type="button" class="hc-icon hc-chat-stop" aria-label="Stop" title="Stop generation" hidden>${icon('stop')}</button>
             <button type="submit" class="hc-icon hc-chat-send" aria-label="Send">${icon('send')}</button>
           </div>
@@ -115,9 +122,28 @@ export function mountInputEngine(root, { transport = request, prototype = false 
   const stopBtn = find('.hc-chat-stop');
   const attach = find('.hc-chat-attach');
   const mode = find('select');
+  const composerModeBtn = find('.hc-chat-mode-toggle');
   const reasoningButtons = Array.from(root.querySelectorAll('[data-reasoning-mode]'));
+  let composerMode = 'ask';
   let reasoningMode = 'auto';
   let activeController = null;
+
+  const setComposerMode = nextMode => {
+    composerMode = nextMode === 'modify' ? 'modify' : 'ask';
+    if (!composerModeBtn) return;
+    const isMod = composerMode === 'modify';
+    composerModeBtn.textContent = isMod ? 'Modify' : 'Ask';
+    composerModeBtn.dataset.composerMode = composerMode;
+    composerModeBtn.classList.toggle('is-modify', isMod);
+    composerModeBtn.setAttribute('aria-pressed', String(isMod));
+    composerModeBtn.setAttribute('aria-label', isMod ? 'Mode: Modify. Switch to Ask' : 'Mode: Ask. Switch to Modify');
+    input.placeholder = isMod ? 'Describe a change to your plan' : 'Ask questions about health';
+    input.setAttribute('aria-label', input.placeholder);
+  };
+  if (composerModeBtn) {
+    composerModeBtn.addEventListener('click', () => setComposerMode(toggleComposerMode(composerMode)));
+    window.addEventListener('hashchange', () => setComposerMode('ask'));
+  }
   let replyTo = null;
   let editing = null;
   let clearing = false;
