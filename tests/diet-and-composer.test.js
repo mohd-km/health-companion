@@ -48,8 +48,8 @@ test('Composer exports curved Ask / Modify toggle and resets on hashchange', () 
 
 test('Health Companion showcase uses bumped cache-buster and clean jargon-free copy', () => {
   const html = fs.readFileSync(path.join(root, 'showcase/index.html'), 'utf8');
-  assert.match(html, /\?v=20261227/);
-  assert.match(html, /\/app\/index\.html\?v=20261227/);
+  assert.match(html, /\?v=20261228/);
+  assert.match(html, /\/app\/index\.html\?v=20261228/);
   assert.ok(html.indexOf('>Connected Tools</h2>') < html.indexOf('>Open-Source Repository</h2>'));
   assert.doesNotMatch(html, /Option A|mkm-cloud|mkm-pc|Dual Token Bank|Stage 2|Tier-1|Tier-2|Wispr Flow/);
 });

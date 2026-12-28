@@ -62,7 +62,7 @@ Run `npm test` to run the full test suite with local test doubles.
 
 Health Companion is built as a standalone PWA that also composes cleanly with sibling open-source tools from the same personal system:
 
-- **[Input Engine](https://github.com/mohd-km/input-engine):** Uses the same Option A cloud-only composer contract (`Auto` default + opt-in `Fast` / `Think` modes, Universal Stop button, quoted thread replies, edit, plain-text attachments, and two-tap Clear). Swap `/api/chat` to point at an Input Engine gateway to share one routing backend across apps.
+- **[Input Engine](https://github.com/mohd-km/input-engine):** Uses the same shared composer contract (`Auto` default + opt-in `Fast` / `Think` modes, Universal Stop button, quoted thread replies, edit, plain-text attachments, and two-tap Clear). Swap `/api/chat` to point at an Input Engine gateway to share one routing backend across apps.
 - **[Live Voice Assistant](https://github.com/mohd-km/live-voice-assistant):** Query `GET /api/proactive-banner` and `GET /api/wearables/activity` as lightweight JSON tools during hands-free workout or meal-prep voice sessions to read out today's split, eating window, steps, and resting heart rate without touching the phone.
 - **Channel routing:** The Digital Brain uses the app banner and optional PWA push for important one-way nudges. A host can use `routeHealthGuidance` in `health-guidance.js` to send high-importance clinical follow-ups that need a reply to Discord `#health`. The routing result includes sanitized copy, and test fixtures run without credentials or network sends.
 
@@ -73,9 +73,8 @@ Health Companion is built as a standalone PWA that also composes cleanly with si
 - **Proactive banner rules:** Edit `proactive-banner.js` to adjust `info`/`action` thresholds and meal windows.
 - **Wearable adapters:** Extend `adapters/wearable-sleep-adapter.js` (see [docs/sleep-ingestion.md](docs/sleep-ingestion.md)) and `adapters/wearable-activity-adapter.js` (steps, active/zone minutes, workouts, resting HR, VO2 max, 6h cache).
 - **Tracker storage:** Runs 100% locally via `localStorage` (`hc-tracker-v1`), or wire `tracker.js` to your own backend endpoint for cross-device sync.
+- **Nutrition & meal schedule:** Edit `nutrition-config.js` to set local nutrition notes, optional meal windows, and proactive workout days and reminder hours. A fresh install has no fixed meal times or personal targets. The simulator uses illustrative scenarios.
 
 ## License
 
 MIT
-
-Edit `nutrition-config.js` to set local nutrition notes, optional meal windows, and proactive workout days and reminder hours. A fresh install has no fixed meal times or personal targets. The simulator uses illustrative scenarios.
