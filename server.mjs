@@ -11,6 +11,10 @@ import {
   normalizeWearableActivityPayload,
 } from './adapters/wearable-activity-adapter.js';
 import { createPushService } from './push-scaffold.mjs';
+import {
+  buildMedicalDemoRecords,
+  createMedicalRecordsStore,
+} from './adapters/medical-records-adapter.js';
 
 const REASONING_MODES = new Set(['auto', 'fast', 'think']);
 
@@ -81,9 +85,13 @@ export function createServer({
   provider = createProvider(),
   pushService = createPushService(),
   activityCache = createActivityCache(),
-  readMedicalFollowUp = () => null,
+  medicalStore = createMedicalRecordsStore({ initialRecords: buildMedicalDemoRecords() }),
+  readMedicalFollowUp = null,
 } = {}) {
   const sessions = new Map();
+  const resolveMedicalFollowUp = typeof readMedicalFollowUp === 'function'
+    ? readMedicalFollowUp
+    : () => medicalStore.getSummary().bannerFollowUp;
 
   function isLocalOrigin(req) {
     const host = req.headers.host;
@@ -252,8 +260,39 @@ export function createServer({
       state,
       workoutLogged,
       activity: cachedActivity.data,
-      medical: await readMedicalFollowUp(),
+      medical: await resolveMedicalFollowUp(),
     }));
+  }
+
+  async function medicalRecordsEndpoint(req, res) {
+    if (!isLocalOrigin(req)) {
+      return json(res, 403, { error: 'Open Health Companion on its local address.' });
+    }
+    if (req.method === 'GET') {
+      return json(res, 200, medicalStore.getSummary());
+    }
+    if (req.method !== 'POST') {
+      res.setHeader('Allow', 'GET, POST');
+      return json(res, 405, { error: 'Use GET or POST.' });
+    }
+    if (req.headers['content-type']?.split(';')[0] !== 'application/json') {
+      return json(res, 415, { error: 'Send a JSON request.' });
+    }
+    const body = await readJson(req);
+    if (!body || typeof body !== 'object') {
+      return json(res, 400, { error: 'Send a valid medical record payload.' });
+    }
+    if (body.action === 'close-followup') {
+      const closed = medicalStore.closeFollowUp(body.id);
+      if (!closed) return json(res, 404, { error: 'Follow-up not found.' });
+      return json(res, 200, { closed, ...medicalStore.getSummary() });
+    }
+    try {
+      const record = medicalStore.add(body);
+      return json(res, 201, { record, ...medicalStore.getSummary() });
+    } catch (err) {
+      return json(res, 400, { error: err.message });
+    }
   }
 
   async function wearableActivity(req, res, urlObj) {
@@ -329,6 +368,10 @@ export function createServer({
       wearableActivity(req, res, urlObj).catch(() => json(res, 500, { error: 'Wearable activity unavailable.' }));
       return;
     }
+    if (pathname === '/api/medical/records') {
+      medicalRecordsEndpoint(req, res).catch(() => json(res, 500, { error: 'Medical records unavailable.' }));
+      return;
+    }
     if (pathname === '/api/push') {
       pushEndpoint(req, res).catch(() => json(res, 500, { error: 'Push endpoint unavailable.' }));
       return;
@@ -359,6 +402,14 @@ function realpathOrResolve(p) {
 }
 
 if (process.argv[1] && realpathOrResolve(process.argv[1]) === realpathOrResolve(fileURLToPath(import.meta.url))) {
+  if (process.argv.includes('--help') || process.argv.includes('-h')) {
+    console.log('Health Companion server\n'
+      + 'Usage: node server.mjs [--help]\n'
+      + 'Env: PORT (default 4173), GEMINI_API_KEY, OPENAI_API_KEY, HEALTH_AGENT_CMD, HEALTH_AGENT_AUTO,\n'
+      + '     VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT,\n'
+      + '     BROWSER_BRIDGE_URL, INPUT_ENGINE_URL, MEMORY_HUB_URL, DISCORD_HEALTH_WEBHOOK.');
+    process.exit(0);
+  }
   const envFile = path.join(root, '.env');
   if (fs.existsSync(envFile)) process.loadEnvFile(envFile);
   const port = Number(process.env.PORT || 4173);

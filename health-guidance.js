@@ -13,7 +13,7 @@ export function withoutStepCounts(text) {
 }
 
 export function routeHealthGuidance({ category, title, detail, important, needsReply }) {
-  const message = { title: withoutStepCounts(title), detail: withoutStepCounts(detail) };
+  const message = { title: withoutStepCounts(title), detail: withoutStepCounts(detail), channel: 'health' };
   if (needsReply === true) {
     return { ...message, banner: false, push: false, discord: important === true && category === 'medical' ? '#health' : null };
   }
