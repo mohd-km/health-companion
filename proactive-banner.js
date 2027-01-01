@@ -5,6 +5,15 @@ import { activityBand, withoutStepCounts } from './health-guidance.js';
 const BANNER_STORAGE_KEY = 'hc-proactive-banner-demo-v1';
 
 export const PROACTIVE_STATES = Object.freeze(['auto', 'info', 'action', 'rest']);
+export const PROACTIVE_COOLDOWN_MS = 3 * 24 * 60 * 60 * 1000;
+
+export function shouldEmitProactiveNudge({ lastSentAt = null, now = new Date(), cooldownMs = PROACTIVE_COOLDOWN_MS } = {}) {
+  if (!lastSentAt) return true;
+  const lastMs = typeof lastSentAt === 'number' ? lastSentAt : Date.parse(lastSentAt);
+  const nowMs = now instanceof Date ? now.getTime() : Date.parse(now);
+  if (!Number.isFinite(lastMs) || !Number.isFinite(nowMs)) return true;
+  return (nowMs - lastMs) >= cooldownMs;
+}
 
 /**
  * Compute a normalized Proactive Health Banner state.
@@ -15,8 +24,10 @@ function computeProactiveBannerState({
   now = new Date(),
   workoutLogged = false,
   activity = null,
+  sleep = null,
   profile = nutritionProfile,
   medical = null,
+  lastNudgeAt = null,
 } = {}) {
   const normalizedState = PROACTIVE_STATES.includes(state) ? state : 'auto';
   const parts = profileTime(profile, now);
@@ -29,11 +40,15 @@ function computeProactiveBannerState({
     : { label: 'Nutrition notes', advice: profile.guidance };
   const band = activityBand(activity?.steps);
   const activityText = band === 'unavailable' ? 'Activity data is still syncing.' : `Activity level is ${band}.`;
+  const sleepScore = Number.isFinite(sleep?.score) ? Math.round(sleep.score) : null;
+  const sleepText = sleepScore !== null ? ` Sleep score ${sleepScore}.` : '';
+  const nudgeReady = shouldEmitProactiveNudge({ lastSentAt: lastNudgeAt, now });
+  const channel = 'health';
   const guidance = [
     {
       topic: 'Exercise',
       title: workoutLogged ? 'Workout logged' : normalizedState === 'rest' ? 'Recovery day' : planned || 'Daily movement',
-      detail: activityText,
+      detail: `${activityText}${sleepText}`,
       target: 'exercise',
     },
     { topic: 'Diet', title: meal.label, detail: meal.advice || 'Open Diet to review your nutrition and hydration notes.', target: 'diet' },
@@ -52,9 +67,13 @@ function computeProactiveBannerState({
       mode: 'info',
       state: 'rest',
       tone: 'good',
+      channel,
+      cooldownMs: PROACTIVE_COOLDOWN_MS,
+      nudgeReady,
+      snapshot: { activityBand: band, sleepScore },
       kicker: 'Proactive check-in · Info',
       title: 'Recovery day · light walking and mobility',
-      detail: `${meal.label}: ${meal.advice} ${activityText}`,
+      detail: `${meal.label}: ${meal.advice} ${activityText}${sleepText}`,
       action: { label: 'Diet guide', type: 'guide', target: 'diet' },
       updatedAt, guidance,
     };
@@ -65,9 +84,13 @@ function computeProactiveBannerState({
       mode: 'action',
       state: 'action',
       tone: 'caution',
+      channel,
+      cooldownMs: PROACTIVE_COOLDOWN_MS,
+      nudgeReady,
+      snapshot: { activityBand: band, sleepScore },
       kicker: 'Proactive check-in · Action',
       title: `${planned || 'Strength session'} pending today`,
-      detail: `Log a workout when you are ready. ${meal.label}: ${meal.advice}`,
+      detail: `Log a workout when you are ready. ${meal.label}: ${meal.advice}${sleepText}`,
       action: { label: 'Start workout', type: 'tab', target: 'exercise' },
       secondaryAction: { label: 'Open Diet', type: 'tab', target: 'diet' },
       updatedAt, guidance,
@@ -79,9 +102,13 @@ function computeProactiveBannerState({
       mode: 'info',
       state: 'info',
       tone: 'info',
+      channel,
+      cooldownMs: PROACTIVE_COOLDOWN_MS,
+      nudgeReady,
+      snapshot: { activityBand: band, sleepScore },
       kicker: 'Proactive check-in · Info',
       title: `On track · ${planned || 'Active recovery'} and ${meal.label.toLowerCase()}`,
-      detail: `${meal.advice} ${activityText}`,
+      detail: `${meal.advice} ${activityText}${sleepText}`,
       action: { label: 'Exercise guide', type: 'guide', target: 'exercise' },
       updatedAt, guidance,
     };
@@ -93,9 +120,13 @@ function computeProactiveBannerState({
       mode: 'action',
       state: 'auto',
       tone: 'caution',
+      channel,
+      cooldownMs: PROACTIVE_COOLDOWN_MS,
+      nudgeReady,
+      snapshot: { activityBand: band, sleepScore },
       kicker: 'Proactive check-in · Action',
       title: `${planned} still open today`,
-      detail: `Open Exercise to record your session. ${meal.label}: ${meal.advice}`,
+      detail: `Open Exercise to record your session. ${meal.label}: ${meal.advice}${sleepText}`,
       action: { label: 'Start workout', type: 'tab', target: 'exercise' },
       secondaryAction: { label: 'Diet guide', type: 'guide', target: 'diet' },
       updatedAt, guidance,
@@ -106,11 +137,15 @@ function computeProactiveBannerState({
     mode: 'info',
     state: 'auto',
     tone: workoutLogged ? 'good' : 'info',
+    channel,
+    cooldownMs: PROACTIVE_COOLDOWN_MS,
+    nudgeReady,
+    snapshot: { activityBand: band, sleepScore },
     kicker: workoutLogged ? 'Proactive check-in · Done' : 'Proactive check-in · Info',
     title: workoutLogged
       ? `${planned || 'Workout'} logged · ${meal.label}`
       : `Today: ${planned ? planned + ' · ' : ''}${meal.label}`,
-    detail: `${meal.advice} ${activityText}`,
+    detail: `${meal.advice} ${activityText}${sleepText}`,
     action: { label: workoutLogged ? 'Diet guide' : 'Start workout', type: workoutLogged ? 'guide' : 'tab', target: workoutLogged ? 'diet' : 'exercise' },
     updatedAt, guidance,
   };
